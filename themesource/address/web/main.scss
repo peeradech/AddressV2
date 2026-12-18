@@ -1,2 +1,85 @@
 @import '../../../theme/web/custom-variables';
 
+// Address module styling. Ships with the module (themesource), uses Atlas variables
+// so it follows the host app's brand. All classes are prefixed addr-.
+
+$addr-border: #e2e8f0;
+$addr-muted: $font-color-detail;
+$addr-radius: 10px;
+$addr-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+
+// ---------- overview page ----------
+.addr-page {
+    padding: 32px 40px 48px;
+    @media (max-width: 767px) { padding: 20px 16px 32px; }
+}
+.addr-header {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 16px; margin-bottom: 24px;
+    h1, .h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; }
+}
+.addr-eyebrow { font-size: 13px; color: $addr-muted; margin-bottom: 4px; }
+.addr-subtitle { margin: 4px 0 0; font-size: 14px; color: $addr-muted; }
+
+.addr-stats {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px;
+    @media (max-width: 767px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.addr-stat {
+    background: $bg-color-secondary; border-radius: $addr-radius; box-shadow: $addr-shadow;
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 4px;
+}
+.addr-stat-label { font-size: 13px; color: $addr-muted; }
+.addr-stat-value { font-size: 26px; line-height: 32px; font-weight: 700; }
+
+.addr-card {
+    background: $bg-color-secondary; border-radius: $addr-radius; box-shadow: $addr-shadow; overflow: hidden;
+    > .mx-tabcontainer > .mx-tabcontainer-tabs {
+        padding: 0 20px; margin: 0; border-bottom: 1px solid $addr-border;
+        > li > a { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 14px 14px 12px; color: $addr-muted; background: none; }
+        > li.active > a, > li.active > a:hover, > li.active > a:focus { border: 0; border-bottom: 2px solid $brand-primary; color: $brand-primary; font-weight: 600; background: none; }
+    }
+    > .mx-tabcontainer > .mx-tabcontainer-content { padding: 0 20px 8px; }
+    .widget-datagrid { box-shadow: none; }
+}
+.addr-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 0; }
+
+.addr-badge {
+    display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 20px;
+    &--on { background: mix($brand-success, #fff, 18%); color: mix($brand-success, #000, 55%); }
+    &--off { background: #f1f5f9; color: #475569; }
+}
+.addr-actions { display: inline-flex; gap: 6px; white-space: nowrap; }
+.btn.addr-iconbtn {
+    width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid $addr-border; border-radius: 6px; background: #fff; color: #334155; margin: 0;
+    font-size: 0; // caption stays as the accessible name, only the icon shows
+    .mx-icon-lined, .mx-icon-filled, .glyphicon { font-size: 16px; margin: 0; }
+    &:hover, &:focus { border-color: $brand-primary; color: $brand-primary; }
+}
+
+// ---------- import wizard popup ----------
+.addr-wizard {
+    &.wizard { margin: 8px 0 20px; }
+    .wizard-step:not(.wizard-step-active):not(.wizard-step-visited) .wizard-step-number {
+        background: #fff; border: 2px solid #cbd5e1; color: $addr-muted;
+    }
+    .wizard-step-text { font-size: 13px; }
+}
+.addr-wizard-body { padding: 4px 28px 8px; }
+.addr-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.addr-tile {
+    border: 1px solid $addr-border; border-radius: $addr-radius; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px;
+    .addr-tile-label { font-size: 13px; color: $addr-muted; }
+    .addr-tile-value { font-size: 24px; line-height: 30px; font-weight: 700; }
+    .addr-tile-sub { font-size: 12px; color: $addr-muted; }
+}
+.addr-skipped { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 8px 0 10px; }
+.addr-skipped-title { font-size: 15px; font-weight: 600; }
+.addr-skipped-detail { font-size: 13px; color: $addr-muted; }
+.addr-wizard-footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    margin: 20px -28px 0; padding: 16px 28px; border-top: 1px solid $addr-border; background: #f8fafc;
+    &--end { justify-content: flex-end; }
+    .btn + .btn { margin-left: 8px; }
+}

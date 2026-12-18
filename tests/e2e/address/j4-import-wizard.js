@@ -85,7 +85,7 @@ async function runWizard(page, label, { expectStart }) {
   check(`J4.${label}.12 Province grid shows the English name`, /กรุงเทพมหานคร/.test(provRow) && /Bangkok/.test(provRow), { row: provRow.slice(0, 160) });
   await page.fill('.mx-name-tfProvinceCode input', ''); await L.settle(page, 800);
   await L.tab(page, 'tabPage3');
-  await page.fill('.mx-name-tfSubDistrictCode input', '100101'); await L.settle(page, 1500);
+  await page.fill('.mx-name-tfSubDistrictCode input', '100101'); await L.settle(page, 3000);
   const subRow = ((await page.textContent('.mx-name-dgSubDistrict .widget-datagrid-grid-body, .mx-name-dgSubDistrict [role="grid"]').catch(() => '')) || '').replace(/\s+/g, ' ');
   check(`J4.${label}.13 Sub district grid shows the English name`, /Phra Borom Maha Ratchawang/.test(subRow), { row: subRow.slice(0, 200) });
   await page.screenshot({ path: `${shotsPrefix}-overview-subdistrict-1280.png`, fullPage: true });

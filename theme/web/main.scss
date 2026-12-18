@@ -1,1 +1,4 @@
 @import "custom-variables";
+
+// Demo app only: hide the Atlas_Default layout's Sprintr "Feedback" button (no Sprintr app is configured).
+.mx-name-feedback1 { display: none !important; }

@@ -4,10 +4,11 @@ mdl 1;
 
 /** Master data tabs: Province, District, Sub district, Postcode. */
 create or modify snippet "Address"."SNP_Address" folder '__USE_ME' {
+  container cMasterCard (Class: 'addr-card') {
   tabcontainer tabControl1 {
     tabpage tabPage2 (Caption: 'Province') {
-      container cProvinceBar (Class: 'd-flex justify-content-end spacing-outer-bottom-medium') {
-        actionbutton btnNewProvince (Caption: 'New province', Action: create object Address.Province then show page Address.Province_NewEdit, ButtonStyle: Primary)
+      container cProvinceBar (Class: 'addr-toolbar') {
+        actionbutton btnNewProvince (Icon: Atlas_Core.Atlas."add", Caption: 'New province', Action: create object Address.Province then show page Address.Province_NewEdit, ButtonStyle: Primary)
       }
       datagrid dgProvince (
         DataSource: database Address.Province sort by ProvinceCode asc,
@@ -17,16 +18,21 @@ create or modify snippet "Address"."SNP_Address" folder '__USE_ME' {
         column (Attribute: ProvinceCode, Caption: 'Code') { textfilter tfProvinceCode }
         column (Attribute: Province, Caption: 'Province (TH)') { textfilter tfProvinceTH }
         column (Attribute: ProvinceEN, Caption: 'Province (EN)') { textfilter tfProvinceEN }
-        column (Attribute: IsActive, Caption: 'Active')
-        column (Caption: 'Actions', Sortable: false) {
-          actionbutton btnEditProvince (Caption: 'Edit', Action: show page Address.Province_NewEdit(Province = $currentObject), ButtonStyle: Default)
-          actionbutton btnToggleProvince (Caption: 'Active / Inactive', Action: call microflow Address.ACT_ActiveInactiveProvince(Province = $currentObject), ButtonStyle: Default)
+        column (Caption: 'Status', Sortable: false) {
+          dynamictext tActiveOnProvince (Content: 'Active', Class: 'addr-badge addr-badge--on', Visible: $currentObject/IsActive)
+          dynamictext tActiveOffProvince (Content: 'Inactive', Class: 'addr-badge addr-badge--off', Visible: not($currentObject/IsActive))
+        }
+        column (Caption: '', Sortable: false) {
+          container cActionsProvince (Class: 'addr-actions') {
+            actionbutton btnEditProvince (Caption: '', Tooltip: 'Edit', Icon: Atlas_Core.Atlas."pencil", Action: show page Address.Province_NewEdit(Province = $currentObject), ButtonStyle: Default, Class: 'addr-iconbtn')
+            actionbutton btnToggleProvince (Caption: '', Tooltip: 'Activate / deactivate', Icon: Atlas_Core.Atlas."power-button", Action: call microflow Address.ACT_ActiveInactiveProvince(Province = $currentObject), ButtonStyle: Default, Class: 'addr-iconbtn')
+          }
         }
       }
     }
     tabpage tabPage1 (Caption: 'District') {
-      container cDistrictBar (Class: 'd-flex justify-content-end spacing-outer-bottom-medium') {
-        actionbutton btnNewDistrict (Caption: 'New district', Action: create object Address.District then show page Address.District_NewEdit, ButtonStyle: Primary)
+      container cDistrictBar (Class: 'addr-toolbar') {
+        actionbutton btnNewDistrict (Icon: Atlas_Core.Atlas."add", Caption: 'New district', Action: create object Address.District then show page Address.District_NewEdit, ButtonStyle: Primary)
       }
       datagrid dgDistrict (
         DataSource: database Address.District sort by DistrictCode asc,
@@ -34,19 +40,24 @@ create or modify snippet "Address"."SNP_Address" folder '__USE_ME' {
         DesignProperties: ('Hover': on, 'Striped': on)
       ) {
         column (Attribute: DistrictCode, Caption: 'Code') { textfilter tfDistrictCode }
-        column (Attribute: District_Province/Province, Caption: 'Province')
+        column (Attribute: District_Province/Province, Caption: 'Province') { dropdownfilter fDistrictProvince (Association: Address.District_Province, DataSource: database Address.Province sort by Province asc, CaptionAttribute: Province) }
         column (Attribute: District, Caption: 'District (TH)') { textfilter tfDistrictTH }
         column (Attribute: DistrictEN, Caption: 'District (EN)') { textfilter tfDistrictEN }
-        column (Attribute: IsActive, Caption: 'Active')
-        column (Caption: 'Actions', Sortable: false) {
-          actionbutton btnEditDistrict (Caption: 'Edit', Action: show page Address.District_NewEdit(District = $currentObject), ButtonStyle: Default)
-          actionbutton btnToggleDistrict (Caption: 'Active / Inactive', Action: call microflow Address.ACT_ActiveInactiveDistrict(District = $currentObject), ButtonStyle: Default)
+        column (Caption: 'Status', Sortable: false) {
+          dynamictext tActiveOnDistrict (Content: 'Active', Class: 'addr-badge addr-badge--on', Visible: $currentObject/IsActive)
+          dynamictext tActiveOffDistrict (Content: 'Inactive', Class: 'addr-badge addr-badge--off', Visible: not($currentObject/IsActive))
+        }
+        column (Caption: '', Sortable: false) {
+          container cActionsDistrict (Class: 'addr-actions') {
+            actionbutton btnEditDistrict (Caption: '', Tooltip: 'Edit', Icon: Atlas_Core.Atlas."pencil", Action: show page Address.District_NewEdit(District = $currentObject), ButtonStyle: Default, Class: 'addr-iconbtn')
+            actionbutton btnToggleDistrict (Caption: '', Tooltip: 'Activate / deactivate', Icon: Atlas_Core.Atlas."power-button", Action: call microflow Address.ACT_ActiveInactiveDistrict(District = $currentObject), ButtonStyle: Default, Class: 'addr-iconbtn')
+          }
         }
       }
     }
     tabpage tabPage3 (Caption: 'Sub district') {
-      container cSubDistrictBar (Class: 'd-flex justify-content-end spacing-outer-bottom-medium') {
-        actionbutton btnNewSubDistrict (Caption: 'New sub district', Action: create object Address.SubDistrict then show page Address.SubDistrict_NewEdit, ButtonStyle: Primary)
+      container cSubDistrictBar (Class: 'addr-toolbar') {
+        actionbutton btnNewSubDistrict (Icon: Atlas_Core.Atlas."add", Caption: 'New sub district', Action: create object Address.SubDistrict then show page Address.SubDistrict_NewEdit, ButtonStyle: Primary)
       }
       datagrid dgSubDistrict (
         DataSource: database Address.SubDistrict sort by SubDistrictCode asc,
@@ -54,37 +65,48 @@ create or modify snippet "Address"."SNP_Address" folder '__USE_ME' {
         DesignProperties: ('Hover': on, 'Striped': on)
       ) {
         column (Attribute: SubDistrictCode, Caption: 'Code') { textfilter tfSubDistrictCode }
-        column (Attribute: SubDistrict_Province/Province, Caption: 'Province')
-        column (Attribute: SubDistrict_District/District, Caption: 'District')
+        column (Attribute: SubDistrict_Province/Province, Caption: 'Province') { dropdownfilter fSubProvince (Association: Address.SubDistrict_Province, DataSource: database Address.Province sort by Province asc, CaptionAttribute: Province) }
+        column (Attribute: SubDistrict_District/District, Caption: 'District') { dropdownfilter fSubDistrict (Association: Address.SubDistrict_District, DataSource: database Address.District sort by District asc, CaptionAttribute: District) }
         column (Attribute: SubDistrict, Caption: 'Sub district (TH)') { textfilter tfSubDistrictTH }
         column (Attribute: SubDistrictEN, Caption: 'Sub district (EN)') { textfilter tfSubDistrictEN }
-        column (Attribute: IsActive, Caption: 'Active')
-        column (Caption: 'Actions', Sortable: false) {
-          actionbutton btnEditSubDistrict (Caption: 'Edit', Action: show page Address.SubDistrict_NewEdit(SubDistrict = $currentObject), ButtonStyle: Default)
-          actionbutton btnToggleSubDistrict (Caption: 'Active / Inactive', Action: call microflow Address.ACT_ActiveInactiveSubDistrict(SubDistrict = $currentObject), ButtonStyle: Default)
+        column (Caption: 'Status', Sortable: false) {
+          dynamictext tActiveOnSubDistrict (Content: 'Active', Class: 'addr-badge addr-badge--on', Visible: $currentObject/IsActive)
+          dynamictext tActiveOffSubDistrict (Content: 'Inactive', Class: 'addr-badge addr-badge--off', Visible: not($currentObject/IsActive))
+        }
+        column (Caption: '', Sortable: false) {
+          container cActionsSubDistrict (Class: 'addr-actions') {
+            actionbutton btnEditSubDistrict (Caption: '', Tooltip: 'Edit', Icon: Atlas_Core.Atlas."pencil", Action: show page Address.SubDistrict_NewEdit(SubDistrict = $currentObject), ButtonStyle: Default, Class: 'addr-iconbtn')
+            actionbutton btnToggleSubDistrict (Caption: '', Tooltip: 'Activate / deactivate', Icon: Atlas_Core.Atlas."power-button", Action: call microflow Address.ACT_ActiveInactiveSubDistrict(SubDistrict = $currentObject), ButtonStyle: Default, Class: 'addr-iconbtn')
+          }
         }
       }
     }
     tabpage tabPage4 (Caption: 'Postcode') {
-      container cPostcodeBar (Class: 'd-flex justify-content-end spacing-outer-bottom-medium') {
-        actionbutton btnNewPostcode (Caption: 'New postcode', Action: create object Address.Postcode then show page Address.Postcode_NewEdit, ButtonStyle: Primary)
+      container cPostcodeBar (Class: 'addr-toolbar') {
+        actionbutton btnNewPostcode (Icon: Atlas_Core.Atlas."add", Caption: 'New postcode', Action: create object Address.Postcode then show page Address.Postcode_NewEdit, ButtonStyle: Primary)
       }
       datagrid dgPostcode (
         DataSource: database Address.Postcode sort by Postcode asc,
         PagingPosition: bottom,
         DesignProperties: ('Hover': on, 'Striped': on)
       ) {
-        column (Attribute: Postcode_Province/Province, Caption: 'Province')
-        column (Attribute: Postcode_District/District, Caption: 'District')
+        column (Attribute: Postcode_Province/Province, Caption: 'Province') { dropdownfilter fPostProvince (Association: Address.Postcode_Province, DataSource: database Address.Province sort by Province asc, CaptionAttribute: Province) }
+        column (Attribute: Postcode_District/District, Caption: 'District') { dropdownfilter fPostDistrict (Association: Address.Postcode_District, DataSource: database Address.District sort by District asc, CaptionAttribute: District) }
         column (Attribute: Postcode_SubDistrict/SubDistrict, Caption: 'Sub district')
         column (Attribute: Postcode, Caption: 'Postcode') { textfilter tfPostcode }
         column (Attribute: Remark, Caption: 'Remark') { textfilter tfRemark }
-        column (Attribute: IsActive, Caption: 'Active')
-        column (Caption: 'Actions', Sortable: false) {
-          actionbutton btnEditPostcode (Caption: 'Edit', Action: show page Address.Postcode_NewEdit(Postcode = $currentObject), ButtonStyle: Default)
-          actionbutton btnTogglePostcode (Caption: 'Active / Inactive', Action: call microflow Address.ACT_ActiveInactivePostcode(Postcode = $currentObject), ButtonStyle: Default)
+        column (Caption: 'Status', Sortable: false) {
+          dynamictext tActiveOnPostcode (Content: 'Active', Class: 'addr-badge addr-badge--on', Visible: $currentObject/IsActive)
+          dynamictext tActiveOffPostcode (Content: 'Inactive', Class: 'addr-badge addr-badge--off', Visible: not($currentObject/IsActive))
+        }
+        column (Caption: '', Sortable: false) {
+          container cActionsPostcode (Class: 'addr-actions') {
+            actionbutton btnEditPostcode (Caption: '', Tooltip: 'Edit', Icon: Atlas_Core.Atlas."pencil", Action: show page Address.Postcode_NewEdit(Postcode = $currentObject), ButtonStyle: Default, Class: 'addr-iconbtn')
+            actionbutton btnTogglePostcode (Caption: '', Tooltip: 'Activate / deactivate', Icon: Atlas_Core.Atlas."power-button", Action: call microflow Address.ACT_ActiveInactivePostcode(Postcode = $currentObject), ButtonStyle: Default, Class: 'addr-iconbtn')
+          }
         }
       }
     }
+  }
   }
 };

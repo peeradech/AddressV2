@@ -1,0 +1,73 @@
+mdl 1;
+-- Overview redesign: page header, totals tiles, demo navigation icons.
+
+/** Totals for the overview tiles (non-persistent ImportWizard reused as a counts holder). */
+create or modify microflow "Address"."DS_AddressTotals" () returns Address.ImportWizard
+folder 'Microflow/Import'
+begin
+  retrieve $Provinces from Address.Province;
+  $nP = count $Provinces;
+  retrieve $Districts from Address.District;
+  $nD = count $Districts;
+  retrieve $SubDistricts from Address.SubDistrict;
+  $nS = count $SubDistricts;
+  retrieve $Postcodes from Address.Postcode;
+  $nZ = count $Postcodes;
+  $Totals = create Address.ImportWizard (ImportedProvince = $nP, ImportedDistrict = $nD, ImportedSubDistrict = $nS, ImportedPostcode = $nZ);
+  return $Totals;
+end;
+
+grant execute on microflow "Address"."DS_AddressTotals" to Address.Administrator;
+
+/** Example overview page: header, totals, master-data tabs. */
+create or modify page "Address"."MasterData_Overview" folder '__USE_ME/Example' (
+  Title: 'Thai addresses',
+  Layout: Atlas_Core.Atlas_Default
+) {
+  container cPage (Class: 'addr-page') {
+  container cHeader (Class: 'addr-header') {
+    container cHeaderText {
+      dynamictext tEyebrow (Content: 'Master data', Class: 'addr-eyebrow')
+      dynamictext tHeading (Content: 'Thai addresses', RenderMode: H1)
+      dynamictext tSubtitle (Content: 'Provinces, districts, sub-districts and postcodes used by address fields across the app.', RenderMode: Paragraph, Class: 'addr-subtitle')
+    }
+    snippetcall snippetCall1 (Snippet: Address.SNP_Initiate_Button)
+  }
+  dataview dvTotals (DataSource: microflow Address.DS_AddressTotals) {
+    container cStats (Class: 'addr-stats') {
+      container cStatP (Class: 'addr-stat') {
+        dynamictext tStatPLbl (Content: 'Provinces', Class: 'addr-stat-label')
+        dynamictext tStatPNum (Content: '{1}', ContentParams: ({1} = ImportedProvince), Class: 'addr-stat-value')
+      }
+      container cStatD (Class: 'addr-stat') {
+        dynamictext tStatDLbl (Content: 'Districts', Class: 'addr-stat-label')
+        dynamictext tStatDNum (Content: '{1}', ContentParams: ({1} = ImportedDistrict), Class: 'addr-stat-value')
+      }
+      container cStatS (Class: 'addr-stat') {
+        dynamictext tStatSLbl (Content: 'Sub-districts', Class: 'addr-stat-label')
+        dynamictext tStatSNum (Content: '{1}', ContentParams: ({1} = ImportedSubDistrict), Class: 'addr-stat-value')
+      }
+      container cStatZ (Class: 'addr-stat') {
+        dynamictext tStatZLbl (Content: 'Postcodes', Class: 'addr-stat-label')
+        dynamictext tStatZNum (Content: '{1}', ContentParams: ({1} = ImportedPostcode), Class: 'addr-stat-value')
+      }
+    }
+  }
+  snippetcall snippetCall2 (Snippet: Address.SNP_Address)
+  }
+};
+
+grant view on page "Address"."MasterData_Overview" to Address.Administrator;
+
+-- Demo app navigation: the old glyphicon font is gone in Atlas 3, so the sidebar showed blank icons.
+create or modify navigation Responsive
+  app title 'Address'
+  home page MyFirstModule.Home
+{
+  menu item 'Home' ( OnClick: show page MyFirstModule.Home, Icon: Atlas_Core.Atlas."home" )
+  menu item 'Address' ( OnClick: show page Address.MasterData_Overview, Icon: Atlas_Core.Atlas."map-location-pin" )
+  menu 'Configuration' ( Icon: Atlas_Core.Atlas."cog" ) {
+    menu item 'Reflection' ( OnClick: show page MxModelReflection.MxObjects_Overview )
+    menu item 'Excel Import' ( OnClick: show page ExcelImporter.ExcelImportOverview )
+  }
+};

@@ -26,7 +26,7 @@
   "ok": true,
   "detail": {
    "msg": "The 4 Excel templates are ready.",
-   "secs": 3
+   "secs": 2
   }
  },
  {
@@ -46,7 +46,7 @@
   "ok": true,
   "detail": {
    "rows": "78|929|7437|7669",
-   "secs": 25
+   "secs": 16
   }
  },
  {
@@ -101,14 +101,14 @@
   "id": "J4.run1.12 Province grid shows the English name",
   "ok": true,
   "detail": {
-   "row": "Code Province (TH) Province (EN) ActiveActions10กรุงเทพมหานครBangkokYes Edit Active / Inactive"
+   "row": "Code Province (TH) Province (EN) Status 10กรุงเทพมหานครBangkokActive Edit Active / Inactive"
   }
  },
  {
   "id": "J4.run1.13 Sub district grid shows the English name",
   "ok": true,
   "detail": {
-   "row": "Code ProvinceDistrictSub district (TH) Sub district (EN) ActiveActions100101กรุงเทพมหานครพระนครพระบรมมหาราชวังPhra Borom Maha RatchawangYes Edit Active / Inactive"
+   "row": "Code ProvinceSelectDistrictSelectSub district (TH) Sub district (EN) Status 100101กรุงเทพมหานครพระนครพระบรมมหาราชวังPhra Borom Maha RatchawangActive Edit Active / Inactive"
   }
  },
  {
@@ -164,7 +164,7 @@
   "ok": true,
   "detail": {
    "rows": "78|929|7437|7669",
-   "secs": 20
+   "secs": 16
   }
  },
  {
@@ -219,14 +219,14 @@
   "id": "J4.run2.12 Province grid shows the English name",
   "ok": true,
   "detail": {
-   "row": "Code Province (TH) Province (EN) ActiveActions10กรุงเทพมหานครBangkokYes Edit Active / Inactive"
+   "row": "Code Province (TH) Province (EN) Status 10กรุงเทพมหานครBangkokActive Edit Active / Inactive"
   }
  },
  {
   "id": "J4.run2.13 Sub district grid shows the English name",
   "ok": true,
   "detail": {
-   "row": "Code ProvinceDistrictSub district (TH) Sub district (EN) ActiveActions100101กรุงเทพมหานครพระนครพระบรมมหาราชวังPhra Borom Maha RatchawangYes Edit Active / Inactive"
+   "row": "Code ProvinceSelectDistrictSelectSub district (TH) Sub district (EN) Status 100101กรุงเทพมหานครพระนครพระบรมมหาราชวังPhra Borom Maha RatchawangActive Edit Active / Inactive"
   }
  },
  {
