@@ -31,3 +31,13 @@
 - `PopupHeight: 0` does not auto-size a popup; it renders short with a scrollbar. Fixed height 820 for the import wizard.
 - Overlapping button captions made a click on "Edit" hit the next button; only the screenshot showed it (the data checks were green).
 - j1–j3 journeys still select the legacy grid names (grid7, searchField8, …) removed when SNP_Address moved to Data grid 2; they need rewriting. j4 is the current journey (34/34).
+
+## 2026-12-18 — React client (OptimizedClient: Yes)
+
+- Blockers found by `mx check` on a scratch copy with the setting on: 18 errors — Switch 1.x (CE0572), classic reference selectors / data grids (CE0582), a selection page (CE9900). Address: Switch → 4.3.0, reference selectors → Combo boxes (cascade via XPath on `$currentObject/<assoc>` in the option data source, OnChange microflows clear the children), Province_Select dropped. Administration 1.0.0 → Marketplace 4.5.0.
+- `marketplace update` refuses a module that records no marketplace version (Administration 1.0.0), even with --no-baseline/--force. Done as drop + install + role re-grants; exec.sh restores a lone `drop module` (the intermediate model has CE1613), so the pair ran as bare mxcli and `verify-model.sh` gated the result (0 errors). The Account table starts empty.
+- `mxbuild --target=deploy` does NOT bundle the React client: it writes web/rollup.config.mjs and leaves web/dist to Studio Pro's run step. Without the bundle the app is a blank page (404 on dist/index.js) while the build says BUILD SUCCEEDED. start-mx10.sh now runs the bundled rollup (`NODE_ENV=production node <mxbuild>/modeler/tools/node/node_modules/rollup/dist/bin/rollup -c` in web/).
+- Switch 4.3 has no label; mxcli refuses `set (Label: …)` on it. Wrapped in a form-group container with an 'Active' text.
+- Combo box: the input is empty and the selected caption sits in `.widget-combobox-selected-items`; click `.widget-combobox-input-container` to open it. Escape closes the whole popup.
+- Starting a second runtime with a different RUN_DIR does not stop the first one on :8081 — the test then silently runs against the old build.
+- Verified: j4 34/34 on the React build; postcode edit cascade (Bangkok → 50 districts; switching to Nonthaburi clears district/sub-district and lists its 6 districts); 0 page errors.

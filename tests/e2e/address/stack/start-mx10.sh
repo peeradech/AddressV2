@@ -26,6 +26,14 @@ if [ -f "$R/runtime.pid" ] && kill -0 "$(cat "$R/runtime.pid")" 2>/dev/null; the
 fi
 # fresh copy of the build (cp over, never delete)
 mkdir -p "$R/data/files" "$R/data/tmp" "$R/log" "$R/tools"
+# React client: mxbuild --target=deploy writes web/rollup.config.mjs but leaves the bundle (web/dist) to
+# Studio Pro's run step. Without it the app is a blank page (404 on dist/index.js), so bundle it here.
+WEB="${DEPLOY_DIR:-$PROJ/deployment}/web"
+if [ -f "$WEB/rollup.config.mjs" ] && [ ! -f "$WEB/dist/index.js" ]; then
+  ROLLUP="$HOME/.mxcli/mxbuild/10.24.16.96987/modeler/tools/node/node_modules/rollup/dist/bin/rollup"
+  (cd "$WEB" && NODE_ENV=production node "$ROLLUP" -c >/dev/null 2>&1) || { echo "rollup bundle failed"; exit 1; }
+  echo "bundled React client: $(ls "$WEB/dist" | wc -l | tr -d ' ') files"
+fi
 cp -R "${DEPLOY_DIR:-$PROJ/deployment}/model" "${DEPLOY_DIR:-$PROJ/deployment}/web" "$R/"
 [ -f "$R/tools/MkDb.class" ] || "$JH/javac" -d "$R/tools" "$HERE/MkDb.java" 2>/dev/null || (cd "$R/tools" && arch -x86_64 "$JH/javac" -d . "$HERE/MkDb.java")
 DB=e2e$(date +%Y%m%d%H%M%S); mkdir -p "$R/data/database/hsqldb/$DB"; echo "database: $DB"

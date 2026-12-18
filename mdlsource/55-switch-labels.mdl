@@ -1,0 +1,34 @@
+mdl 1;
+-- ONE-OFF 2026-12-18: Switch 4.3 (React) shows no label of its own; put an 'Active' label above it (replace is not re-runnable).
+alter page "Address"."Province_NewEdit" {
+  replace switch1 with {
+    container cActive (Class: 'form-group') {
+      dynamictext tActiveLabel (Content: 'Active', Class: 'control-label')
+      switch switch1 (booleanAttribute: IsActive)
+    }
+  };
+};
+alter page "Address"."District_NewEdit" {
+  replace switch1 with {
+    container cActive (Class: 'form-group') {
+      dynamictext tActiveLabel (Content: 'Active', Class: 'control-label')
+      switch switch1 (booleanAttribute: IsActive)
+    }
+  };
+};
+alter page "Address"."SubDistrict_NewEdit" {
+  replace switch1 with {
+    container cActive (Class: 'form-group') {
+      dynamictext tActiveLabel (Content: 'Active', Class: 'control-label')
+      switch switch1 (booleanAttribute: IsActive)
+    }
+  };
+};
+alter page "Address"."Postcode_NewEdit" {
+  replace switch1 with {
+    container cActive (Class: 'form-group') {
+      dynamictext tActiveLabel (Content: 'Active', Class: 'control-label')
+      switch switch1 (booleanAttribute: IsActive)
+    }
+  };
+};
