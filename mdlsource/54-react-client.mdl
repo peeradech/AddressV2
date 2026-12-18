@@ -1,0 +1,16 @@
+mdl 1;
+-- React client. Administration is Marketplace 4.5.0 (replaced 1.0.0 on 2026-12-18: drop + install,
+-- its classic data grids and reference selectors are not supported by React).
+
+create or modify user role "Administrator" (
+  ModuleRoles: (Administration.Administrator, System.Administrator, MyFirstModule.User, Address.Administrator, CommunityCommons.Administrator, ExcelImporter.Configurator, MxModelReflection.ModelAdministrator, Atlas_Core.Administrator),
+  ManageAllRoles: true,
+  CheckSecurity: true
+);
+
+create or modify user role "User" (
+  ModuleRoles: (System.User, MyFirstModule.User, Administration.User, Atlas_Core.User),
+  CheckSecurity: true
+);
+
+alter settings webui (OptimizedClient: 'Yes');

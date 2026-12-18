@@ -1,0 +1,74 @@
+mdl 1;
+-- React client: the classic reference selectors on the edit popups become Combo boxes
+-- (same option lists, IsActive filter, sort and cascading as before).
+-- ONE-OFF for the replace statements (alter … replace is not re-runnable); the microflows are.
+
+/** Province changed on a postcode: the district and sub-district no longer fit, clear them. */
+create or modify microflow "Address"."OCH_Postcode_ProvinceChanged" ($Postcode: Address.Postcode)
+folder 'Microflow/Postcode'
+begin
+  change $Postcode (Postcode_District = empty, Postcode_SubDistrict = empty);
+end;
+
+/** District changed on a postcode: clear the sub-district. */
+create or modify microflow "Address"."OCH_Postcode_DistrictChanged" ($Postcode: Address.Postcode)
+folder 'Microflow/Postcode'
+begin
+  change $Postcode (Postcode_SubDistrict = empty);
+end;
+
+/** Province changed on a sub-district: clear the district. */
+create or modify microflow "Address"."OCH_SubDistrict_ProvinceChanged" ($SubDistrict: Address.SubDistrict)
+folder 'Microflow/SubDistrict'
+begin
+  change $SubDistrict (SubDistrict_District = empty);
+end;
+
+grant execute on microflow "Address"."OCH_Postcode_ProvinceChanged" to Address.Administrator;
+grant execute on microflow "Address"."OCH_Postcode_DistrictChanged" to Address.Administrator;
+grant execute on microflow "Address"."OCH_SubDistrict_ProvinceChanged" to Address.Administrator;
+
+alter page "Address"."District_NewEdit" {
+  replace referenceSelector1 with {
+    combobox cbProvince (Label: 'Province', Association: District_Province,
+      DataSource: database Address.Province where [IsActive = true()] sort by ProvinceCode asc,
+      CaptionAttribute: Province)
+  };
+};
+
+alter page "Address"."SubDistrict_NewEdit" {
+  replace referenceSelector1 with {
+    combobox cbProvince (Label: 'Province', Association: SubDistrict_Province,
+      DataSource: database Address.Province where [IsActive = true()] sort by ProvinceCode asc,
+      CaptionAttribute: Province,
+      OnChange: call microflow Address.OCH_SubDistrict_ProvinceChanged(SubDistrict = $currentObject))
+  };
+  replace referenceSelector2 with {
+    combobox cbDistrict (Label: 'District', Association: SubDistrict_District,
+      DataSource: database Address.District where [IsActive = true() and Address.District_Province = $currentObject/Address.SubDistrict_Province] sort by DistrictCode asc,
+      CaptionAttribute: District)
+  };
+};
+
+alter page "Address"."Postcode_NewEdit" {
+  replace referenceSelector1 with {
+    combobox cbProvince (Label: 'Province', Association: Postcode_Province,
+      DataSource: database Address.Province where [IsActive = true()] sort by ProvinceCode asc,
+      CaptionAttribute: Province,
+      OnChange: call microflow Address.OCH_Postcode_ProvinceChanged(Postcode = $currentObject))
+  };
+  replace referenceSelector2 with {
+    combobox cbDistrict (Label: 'District', Association: Postcode_District,
+      DataSource: database Address.District where [IsActive = true() and Address.District_Province = $currentObject/Address.Postcode_Province] sort by DistrictCode asc,
+      CaptionAttribute: District,
+      OnChange: call microflow Address.OCH_Postcode_DistrictChanged(Postcode = $currentObject))
+  };
+  replace referenceSelector3 with {
+    combobox cbSubDistrict (Label: 'Sub district', Association: Postcode_SubDistrict,
+      DataSource: database Address.SubDistrict where [IsActive = true() and Address.SubDistrict_District = $currentObject/Address.Postcode_District] sort by SubDistrictCode asc,
+      CaptionAttribute: SubDistrict)
+  };
+};
+
+-- Unused classic selection page (old data grid, nothing opens it).
+drop page "Address"."Province_Select";
