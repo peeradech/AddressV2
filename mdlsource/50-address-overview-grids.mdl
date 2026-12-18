@@ -1,0 +1,90 @@
+mdl 1;
+-- Address master-data overview: the 4 legacy Data grids replaced by Data grid 2 (React-ready),
+-- with the English-name columns (ProvinceEN / DistrictEN / SubDistrictEN).
+
+/** Master data tabs: Province, District, Sub district, Postcode. */
+create or modify snippet "Address"."SNP_Address" folder '__USE_ME' {
+  tabcontainer tabControl1 {
+    tabpage tabPage2 (Caption: 'Province') {
+      container cProvinceBar (Class: 'd-flex justify-content-end spacing-outer-bottom-medium') {
+        actionbutton btnNewProvince (Caption: 'New province', Action: create object Address.Province then show page Address.Province_NewEdit, ButtonStyle: Primary)
+      }
+      datagrid dgProvince (
+        DataSource: database Address.Province sort by ProvinceCode asc,
+        PagingPosition: bottom,
+        DesignProperties: ('Hover': on, 'Striped': on)
+      ) {
+        column (Attribute: ProvinceCode, Caption: 'Code') { textfilter tfProvinceCode }
+        column (Attribute: Province, Caption: 'Province (TH)') { textfilter tfProvinceTH }
+        column (Attribute: ProvinceEN, Caption: 'Province (EN)') { textfilter tfProvinceEN }
+        column (Attribute: IsActive, Caption: 'Active')
+        column (Caption: 'Actions', Sortable: false) {
+          actionbutton btnEditProvince (Caption: 'Edit', Action: show page Address.Province_NewEdit(Province = $currentObject), ButtonStyle: Default)
+          actionbutton btnToggleProvince (Caption: 'Active / Inactive', Action: call microflow Address.ACT_ActiveInactiveProvince(Province = $currentObject), ButtonStyle: Default)
+        }
+      }
+    }
+    tabpage tabPage1 (Caption: 'District') {
+      container cDistrictBar (Class: 'd-flex justify-content-end spacing-outer-bottom-medium') {
+        actionbutton btnNewDistrict (Caption: 'New district', Action: create object Address.District then show page Address.District_NewEdit, ButtonStyle: Primary)
+      }
+      datagrid dgDistrict (
+        DataSource: database Address.District sort by DistrictCode asc,
+        PagingPosition: bottom,
+        DesignProperties: ('Hover': on, 'Striped': on)
+      ) {
+        column (Attribute: DistrictCode, Caption: 'Code') { textfilter tfDistrictCode }
+        column (Attribute: District_Province/Province, Caption: 'Province')
+        column (Attribute: District, Caption: 'District (TH)') { textfilter tfDistrictTH }
+        column (Attribute: DistrictEN, Caption: 'District (EN)') { textfilter tfDistrictEN }
+        column (Attribute: IsActive, Caption: 'Active')
+        column (Caption: 'Actions', Sortable: false) {
+          actionbutton btnEditDistrict (Caption: 'Edit', Action: show page Address.District_NewEdit(District = $currentObject), ButtonStyle: Default)
+          actionbutton btnToggleDistrict (Caption: 'Active / Inactive', Action: call microflow Address.ACT_ActiveInactiveDistrict(District = $currentObject), ButtonStyle: Default)
+        }
+      }
+    }
+    tabpage tabPage3 (Caption: 'Sub district') {
+      container cSubDistrictBar (Class: 'd-flex justify-content-end spacing-outer-bottom-medium') {
+        actionbutton btnNewSubDistrict (Caption: 'New sub district', Action: create object Address.SubDistrict then show page Address.SubDistrict_NewEdit, ButtonStyle: Primary)
+      }
+      datagrid dgSubDistrict (
+        DataSource: database Address.SubDistrict sort by SubDistrictCode asc,
+        PagingPosition: bottom,
+        DesignProperties: ('Hover': on, 'Striped': on)
+      ) {
+        column (Attribute: SubDistrictCode, Caption: 'Code') { textfilter tfSubDistrictCode }
+        column (Attribute: SubDistrict_Province/Province, Caption: 'Province')
+        column (Attribute: SubDistrict_District/District, Caption: 'District')
+        column (Attribute: SubDistrict, Caption: 'Sub district (TH)') { textfilter tfSubDistrictTH }
+        column (Attribute: SubDistrictEN, Caption: 'Sub district (EN)') { textfilter tfSubDistrictEN }
+        column (Attribute: IsActive, Caption: 'Active')
+        column (Caption: 'Actions', Sortable: false) {
+          actionbutton btnEditSubDistrict (Caption: 'Edit', Action: show page Address.SubDistrict_NewEdit(SubDistrict = $currentObject), ButtonStyle: Default)
+          actionbutton btnToggleSubDistrict (Caption: 'Active / Inactive', Action: call microflow Address.ACT_ActiveInactiveSubDistrict(SubDistrict = $currentObject), ButtonStyle: Default)
+        }
+      }
+    }
+    tabpage tabPage4 (Caption: 'Postcode') {
+      container cPostcodeBar (Class: 'd-flex justify-content-end spacing-outer-bottom-medium') {
+        actionbutton btnNewPostcode (Caption: 'New postcode', Action: create object Address.Postcode then show page Address.Postcode_NewEdit, ButtonStyle: Primary)
+      }
+      datagrid dgPostcode (
+        DataSource: database Address.Postcode sort by Postcode asc,
+        PagingPosition: bottom,
+        DesignProperties: ('Hover': on, 'Striped': on)
+      ) {
+        column (Attribute: Postcode_Province/Province, Caption: 'Province')
+        column (Attribute: Postcode_District/District, Caption: 'District')
+        column (Attribute: Postcode_SubDistrict/SubDistrict, Caption: 'Sub district')
+        column (Attribute: Postcode, Caption: 'Postcode') { textfilter tfPostcode }
+        column (Attribute: Remark, Caption: 'Remark') { textfilter tfRemark }
+        column (Attribute: IsActive, Caption: 'Active')
+        column (Caption: 'Actions', Sortable: false) {
+          actionbutton btnEditPostcode (Caption: 'Edit', Action: show page Address.Postcode_NewEdit(Postcode = $currentObject), ButtonStyle: Default)
+          actionbutton btnTogglePostcode (Caption: 'Active / Inactive', Action: call microflow Address.ACT_ActiveInactivePostcode(Postcode = $currentObject), ButtonStyle: Default)
+        }
+      }
+    }
+  }
+};

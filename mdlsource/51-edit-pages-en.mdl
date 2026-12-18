@@ -1,0 +1,19 @@
+mdl 1;
+-- ONE-OFF, applied 2026-12-18 (alter … insert is not re-runnable). Adds the English-name field to the 3 edit popups.
+-- Preceded by a one-off that dropped the 4 legacy grids (grid1/5/6/7) from SNP_Address.
+-- English name on the edit popups (optional field, under the Thai name)
+alter page "Address"."Province_NewEdit" {
+  insert after textBox1 {
+    textbox tbProvinceEN (Label: 'Province (EN)', Attribute: ProvinceEN)
+  }
+};
+alter page "Address"."District_NewEdit" {
+  insert after textBox1 {
+    textbox tbDistrictEN (Label: 'District (EN)', Attribute: DistrictEN)
+  }
+};
+alter page "Address"."SubDistrict_NewEdit" {
+  insert after textBox1 {
+    textbox tbSubDistrictEN (Label: 'Sub district (EN)', Attribute: SubDistrictEN)
+  }
+};

@@ -10,7 +10,7 @@ const EXPECT = {
   skipped: 'Skipped: 3 inactive/test · 106 not matching · 24 duplicate · 5 without postcode',
   imported: '77|928|7436|7534',
 };
-const TABS = [['Province', 'tabPage2', 'grid1'], ['District', 'tabPage1', 'grid5'], ['SubDistrict', 'tabPage3', 'grid6'], ['Postcode', 'tabPage4', 'grid7']];
+const TABS = [['Province', 'tabPage2', 'dgProvince'], ['District', 'tabPage1', 'dgDistrict'], ['SubDistrict', 'tabPage3', 'dgSubDistrict'], ['Postcode', 'tabPage4', 'dgPostcode']];
 async function totals(page) { const t = {}; for (const [n, tb, g] of TABS) { await L.tab(page, tb); t[n] = await L.gridTotal(page, g); } return t; }
 const txt = async (page, name) => ((await page.textContent(`.mx-name-${name}`).catch(() => null)) || '').trim().replace(/\s+/g, ' ');
 const visible = async (page, name) => page.isVisible(`.mx-name-${name}`).catch(() => false);
@@ -78,6 +78,26 @@ async function runWizard(page, label, { expectStart }) {
   await clickAndWait(page, 'btnFinish', 1000);
   await page.waitForSelector('.mx-name-tabControl1', { timeout: 30000 }).catch(() => {});
   const t = await totals(page);
+  // English names are shown (Data grid 2): Bangkok on the Province tab, filtered by its code
+  await L.tab(page, 'tabPage2');
+  await page.fill('.mx-name-tfProvinceCode input', '10'); await L.settle(page, 1500);
+  const provRow = ((await page.textContent('.mx-name-dgProvince .widget-datagrid-grid-body, .mx-name-dgProvince [role="grid"]').catch(() => '')) || '').replace(/\s+/g, ' ');
+  check(`J4.${label}.12 Province grid shows the English name`, /กรุงเทพมหานคร/.test(provRow) && /Bangkok/.test(provRow), { row: provRow.slice(0, 160) });
+  await page.fill('.mx-name-tfProvinceCode input', ''); await L.settle(page, 800);
+  await L.tab(page, 'tabPage3');
+  await page.fill('.mx-name-tfSubDistrictCode input', '100101'); await L.settle(page, 1500);
+  const subRow = ((await page.textContent('.mx-name-dgSubDistrict .widget-datagrid-grid-body, .mx-name-dgSubDistrict [role="grid"]').catch(() => '')) || '').replace(/\s+/g, ' ');
+  check(`J4.${label}.13 Sub district grid shows the English name`, /Phra Borom Maha Ratchawang/.test(subRow), { row: subRow.slice(0, 200) });
+  await page.screenshot({ path: `${shotsPrefix}-overview-subdistrict-1280.png`, fullPage: true });
+  await page.fill('.mx-name-tfSubDistrictCode input', ''); await L.settle(page, 800);
+  if (label === 'run1') {
+    await L.tab(page, 'tabPage2');
+    await page.click('.mx-name-dgProvince .mx-name-btnEditProvince >> nth=0'); await L.settle(page, 1000);
+    const enInput = await page.inputValue('.mx-name-tbProvinceEN input').catch(() => null);
+    check(`J4.${label}.14 Edit popup has the English name field filled`, !!enInput, { enInput });
+    await page.screenshot({ path: `${shotsPrefix}-edit-province-1280.png` });
+    await page.keyboard.press('Escape'); await L.settle(page, 600);
+  }
   check(`J4.${label}.11 overview grids show the imported data`, t.Province === 77 && t.District === 928 && t.SubDistrict === 7436 && t.Postcode === 7534, t);
 }
 

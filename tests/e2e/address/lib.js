@@ -32,7 +32,8 @@ async function tab(page, name) {
 
 // "1 to 20 of 77" → 77
 async function gridTotal(page, grid) {
-  const t = await page.textContent(`.mx-name-${grid} .mx-grid-paging-status, .mx-name-${grid} .mx-grid-pagingbar`).catch(() => '');
+  const t = await page.textContent(`.mx-name-${grid} .mx-grid-paging-status, .mx-name-${grid} .mx-grid-pagingbar, .mx-name-${grid} .paging-status`, { timeout: 5000 }).catch(() => '');
+  if (/no items|^\s*$/i.test(t || '') && await page.$(`.mx-name-${grid} .widget-datagrid`)) return 0;
   const m = (t || '').match(/of\s+([\d,]+)/);
   return m ? Number(m[1].replace(/,/g, '')) : null;
 }
