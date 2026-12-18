@@ -4,8 +4,8 @@
 
 ## Where we are (2026-12-18)
 
-Address module **3.0.0** for **Mendix 10.24.16**, React client on. Branch `mx10-upgrade` (pushed to origin);
-`main` still holds the Mendix 9 version. Package: `DIST/Address_Mx1024_v3.0.0.mpk`.
+Address module **3.0.0** for **Mendix 10.24.16**, React client on. Merged to `main` and pushed (fast-forward,
+2026-12-18; the Mendix 9 version is commit d0cc75b). Package: `DIST/Address_Mx1024_v3.0.0.mpk`.
 
 Done on this branch:
 - Converted 9.24.2 → 10.24.16; Marketplace modules updated (Atlas 3, ExcelImporter 11, MxModelReflection 9,
@@ -25,7 +25,7 @@ Done on this branch:
 
 ## Next actions, in order
 
-1. Review and merge `mx10-upgrade` into `main` (the user decides; open a PR if wanted).
+1. Done: merged to `main`. Optionally delete the `mx10-upgrade` branch on GitHub.
 2. Import `DIST/Address_Mx1024_v3.0.0.mpk` into a real host app once, to confirm the package outside this demo.
 3. Known defects kept as baseline checks in J2: a padded postcode is truncated to 4 digits and saved; non-numeric
    or short postcodes ("AB12") are accepted. Fix in `ACT_SavePostcode` if wanted.
