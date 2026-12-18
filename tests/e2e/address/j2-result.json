@@ -1,0 +1,125 @@
+[
+ {
+  "id": "J2.1 Province lists all 77 provinces",
+  "ok": true,
+  "detail": {
+   "count": 77
+  }
+ },
+ {
+  "id": "J2.2 District + Sub district empty before a Province is chosen",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "id": "J2.3 Sub district still empty after Province only",
+  "ok": true,
+  "detail": {
+   "subOpts": 0
+  }
+ },
+ {
+  "id": "J2.4 Cancel closes the popup",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "id": "J2.5 District options for Province = District grid filtered by that Province",
+  "ok": true,
+  "detail": {
+   "province": "กรุงเทพมหานคร",
+   "options": 50,
+   "grid": 50
+  }
+ },
+ {
+  "id": "J2.6 Sub district options for District = Sub district grid filtered by that District",
+  "ok": true,
+  "detail": {
+   "district": "พระนคร",
+   "options": 12,
+   "grid": 12
+  }
+ },
+ {
+  "id": "J2.7 changing Province clears the District and Sub district already chosen",
+  "ok": true,
+  "detail": {
+   "from": "กรุงเทพมหานคร",
+   "to": "เชียงใหม่",
+   "district": "",
+   "sub": "",
+   "districtOptions": [
+    "เมืองเชียงใหม่",
+    "จอมทอง",
+    "แม่แจ่ม"
+   ]
+  }
+ },
+ {
+  "id": "J2.8 Save refuses a Province/District/Sub district that do not belong together",
+  "ok": true,
+  "detail": {
+   "saved": false,
+   "messages": [
+    "Please select a district.",
+    "Please select a SubDistrict."
+   ]
+  }
+ },
+ {
+  "id": "J2.9 empty Save shows all four messages and stays open",
+  "ok": true,
+  "detail": {
+   "messages": [
+    "Please select a province.",
+    "Please select a district.",
+    "Please select a SubDistrict.",
+    "Postcode cannot be empty."
+   ]
+  }
+ },
+ {
+  "id": "J2.10 a consistent new postcode saves and closes the popup",
+  "ok": true,
+  "detail": {
+   "P2": "เชียงใหม่",
+   "D2": "เมืองเชียงใหม่",
+   "S2": "ศรีภูมิ",
+   "postcode": "94218"
+  }
+ },
+ {
+  "id": "J2.11 the same Province/District/Sub district/postcode is refused as duplicate",
+  "ok": true,
+  "detail": {
+   "saved": false,
+   "messages": [
+    "Postcode is duplicate."
+   ]
+  }
+ },
+ {
+  "id": "J2.12 KNOWN-DEFECT padded postcode is silently truncated to 4 digits and saved",
+  "ok": true,
+  "knownDefect": true,
+  "defectPresent": true,
+  "detail": {
+   "typed": "\" 94217 \"",
+   "saved": true,
+   "messages": []
+  }
+ },
+ {
+  "id": "J2.13 KNOWN-DEFECT non-numeric / short postcode \"AB12\" is accepted",
+  "ok": true,
+  "knownDefect": true,
+  "defectPresent": false,
+  "detail": {
+   "saved": false,
+   "messages": [
+    "Postcode is duplicate."
+   ]
+  }
+ }
+]

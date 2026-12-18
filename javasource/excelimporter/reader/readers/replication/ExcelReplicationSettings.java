@@ -1,26 +1,29 @@
 package excelimporter.reader.readers.replication;
 
-import replication.ReplicationSettings;
-import replication.implementation.ErrorHandler;
-import replication.implementation.InfoHandler;
-import replication.interfaces.IValueParser;
+import com.mendix.replication.MendixReplicationException;
+import com.mendix.replication.ReplicationSettings;
 
-import com.mendix.core.CoreException;
+import java.util.TreeMap;
+
 import com.mendix.systemwideinterfaces.core.IContext;
 
 public class ExcelReplicationSettings extends ReplicationSettings {
+	final private TreeMap<String, String> defaultInputMasks = new TreeMap<>();
 
 	public ExcelReplicationSettings(IContext context, String objectType) throws MendixReplicationException {
-		super(context, objectType, new ErrorHandler());
-		this.setInfoHandler( new InfoHandler("ExcelImporter") );
+		super(context, objectType, "ExcelImporter");
 	}
 
-	public void addColumnMapping(String columnAlias, String memberName, boolean isKey, Boolean isCaseSensitive, IValueParser parser) throws CoreException {
-		this.addMappingForAttribute(columnAlias, memberName, (isKey ? KeyType.ObjectKey : KeyType.NoKey), isCaseSensitive, parser);
+	public Object hasDefaultInputMask(String column) {
+		return defaultInputMasks.containsKey(column);
 	}
 
-	public void addAssociationMapping(String columnAlias, String associationName, String associatedObjectType, String memberName, IValueParser parser, KeyType isKey, Boolean isCaseSensitive) throws CoreException {
-		this.addMappingForAssociation(columnAlias, associationName, associatedObjectType, memberName, parser, isKey, isCaseSensitive);
+	public String getDefaultInputMask(String column) {
+		return defaultInputMasks.get(column);
 	}
 
+	public void addDefaultInputMask(String column, String mask) {
+		if (mask != null)
+			defaultInputMasks.put(column, mask);
+	}
 }

@@ -1,0 +1,9 @@
+mdl 1;
+/**
+ * location of file to import under model/resource folder.
+ * 4 sheets: Province, District, Sub district, Postcode (see the import wizard templates).
+ */
+create or modify constant "Address"."FileDataLocation" folder 'Configuration' (
+  Type: String,
+  DefaultValue: 'address/data/address.xls'
+);

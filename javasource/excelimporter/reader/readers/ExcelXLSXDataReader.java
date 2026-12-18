@@ -1,141 +1,227 @@
 package excelimporter.reader.readers;
 
-import java.io.IOException;
-import java.io.InputStream;
-
-import org.apache.poi.openxml4j.exceptions.OpenXML4JException;
-import org.apache.poi.openxml4j.opc.OPCPackage;
-import org.apache.poi.openxml4j.opc.PackageAccess;
-import org.apache.poi.xssf.eventusermodel.XSSFReader;
-import org.apache.poi.xssf.model.StylesTable;
-import org.xml.sax.Attributes;
+import com.mendix.core.Core;
+import com.mendix.logging.ILogNode;
+import com.mendix.replication.MendixReplicationException;
+import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
+import org.apache.poi.openxml4j.opc.PackagePart;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.util.CellAddress;
+import org.apache.poi.util.XMLHelper;
+import org.apache.poi.xssf.eventusermodel.ReadOnlySharedStringsTable;
+import org.apache.poi.xssf.usermodel.XSSFComment;
+import org.apache.poi.xssf.usermodel.XSSFRelation;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTSheet;
+import org.xml.sax.ContentHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.XMLReader;
-import org.xml.sax.helpers.XMLReaderFactory;
 
-import replication.ReplicationSettings.MendixReplicationException;
-import excelimporter.reader.readers.replication.ExcelReplicationSettings;
+import javax.xml.parsers.ParserConfigurationException;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
 
-public class ExcelXLSXDataReader extends ExcelXLSXReader {
+public class ExcelXLSXDataReader {
+    public static final ILogNode logNode = Core.getLogger("ExcelXLSXDataReader");
+    private static final DataFormatter formatter = new DataFormatter();
 
-	public static long readData(String fullPathExcelFile, int sheetNr, int startRowNr, ExcelReader xlsReader)
-			throws IOException, OpenXML4JException, SAXException, MendixReplicationException {
-		OPCPackage opcPackage = null;
-		InputStream sheet = null;
-		ExcelRowProcessor excelRowProcessor = null;
-		try {
-			opcPackage = OPCPackage.open(fullPathExcelFile, PackageAccess.READ);
-			XSSFReader reader = new XSSFReader(opcPackage);
-			ReadOnlySharedStringsTable stringsTable = new ReadOnlySharedStringsTable(opcPackage);
-			StylesTable stylesTable = reader.getStylesTable();
+    private ExcelXLSXDataReader() {
+    }
 
-			excelRowProcessor = new ExcelRowProcessor(xlsReader);
+    public static List<ExcelColumn> readHeaderRow(File excelFile, int sheetIndex, int headerRowIndex) throws ExcelImporterException {
+        List<ExcelColumn> headerRow = new ArrayList<>();
+        parseExcelFile(excelFile, sheetIndex, headerRowIndex, headerRow, 0, null, null);
+        return headerRow;
+    }
 
-			XMLReader parser = XMLReaderFactory.createXMLReader();
-			ExcelXLSXReader.setXMLReaderProperties(parser);
-			ExcelReader.logNode.trace("Loaded SAX Parser: " + parser);
-			SheetHandler handler = new SheetHandler(xlsReader, stringsTable, stylesTable, startRowNr, excelRowProcessor,
-					sheetNr);
-			parser.setContentHandler(handler);
+    public static long readDataRows(File excelFile, int sheetIndex, int startRowIndex, ExcelRowProcessor rowProcessor, Predicate<String> isColumnUsed) throws ExcelImporterException {
+        parseExcelFile(excelFile, sheetIndex, 0, null, startRowIndex, rowProcessor, isColumnUsed);
+        return rowProcessor.getRowCounter();
+    }
 
-			sheet = reader.getSheet("rId" + (sheetNr + 1)); // API is 1-based; parameter is zero-based.
-			InputSource sheetSource = new InputSource(sheet);
-			parser.parse(sheetSource);
-		} finally {
-			try {
-				if (excelRowProcessor != null) {
-					excelRowProcessor.finish();
-					if (excelRowProcessor.getRowCounter() == 0)
-						ExcelReader.logNode
-								.warn("Excel Importer could not import any rows. Please check if the template is configured correctly. If the file was not created with Microsoft Excel for desktop, try opening the file with Excel and saving it with the same name before importing.");
-					else
-						ExcelReader.logNode.info(
-								"Excel Importer successfully imported " + excelRowProcessor.getRowCounter() + " rows");
-					return excelRowProcessor.getRowCounter();
-				}
-			} catch (MendixReplicationException e) {
-			} // Quitely finishing
-			try {
-				if (sheet != null)
-					sheet.close();
-			} catch (IOException ioe) {
-			} // Quitely closing
-			if (opcPackage != null)
-				opcPackage.revert();
-		}
-		return 0l;
-	}
+    private static void parseExcelFile(File excelFile, int sheetIndex, int headerRowIndex, List<ExcelColumn> headerRow,
+                                      int startRowIndex, ExcelRowProcessor rowProcessor, Predicate<String> isColumnUsed) throws ExcelImporterException {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(excelFile) {
+            @Override
+            public void parseSheet(java.util.Map<String, XSSFSheet> shIdMap, CTSheet ctSheet) {
+                // skipping parsing of any sheet
+            }
+        }) {
+            try (var opcPackage = workbook.getPackage()) {
+                var strings = new ReadOnlySharedStringsTable(opcPackage, false);
+                ContentHandler handler;
+                if (rowProcessor != null) {
+                    handler = new ExtendedXSSFSheetXMLHandler(workbook.getStylesSource(), strings,
+                            createSheetHandlerForData(sheetIndex, startRowIndex, rowProcessor, isColumnUsed),
+                            formatter, false);
+                } else {
+                    handler = new ExtendedXSSFSheetXMLHandler(workbook.getStylesSource(), strings,
+                            createSheetHandlerForHeader(headerRowIndex, headerRow), formatter, false);
+                }
+                XMLReader sheetParser = XMLHelper.newXMLReader();
+                sheetParser.setContentHandler(handler);
+                ArrayList<PackagePart> sheets = opcPackage.getPartsByContentType(XSSFRelation.WORKSHEET.getContentType());
+                try (var sheet = sheets.get(sheetIndex).getInputStream()) {
+                    InputSource sheetSource = new InputSource(sheet);
+                    sheetParser.parse(sheetSource);
+                }
+            }
+        }
+        catch (XLSXHeaderFoundException e) {
+            // safe to ignore this exception
+        }
+        catch (SAXException | ParserConfigurationException | IOException | InvalidFormatException e) {
+            throw new ExcelImporterException("Error while opening workbook:" , e);
+        } finally {
+            if (rowProcessor != null) {
+                handleRowProcessorCompletion(rowProcessor);
+            }
+        }
+    }
 
-	private static class SheetHandler extends ExcelSheetHandler {
+    private static void handleRowProcessorCompletion(ExcelRowProcessor rowProcessor) {
+        try {
+            rowProcessor.finish();
+            logRowProcessingResult(rowProcessor.getRowCounter());
+        } catch (MendixReplicationException e) {
+            throw new ExcelRuntimeException(e); // needed for backward compatibility
+        }
+    }
 
-		private boolean[] columnsUsed;
-		private boolean handleCol = false;
+    private static void logRowProcessingResult(long rowCount) {
+        if (rowCount == 0)
+            logNode.warn("Excel Importer could not import any rows. Please check if the template is configured correctly. If the file was not created with Microsoft Excel for desktop, try opening the file with Excel and saving it with the same name before importing.");
+        else
+            logNode.info("Excel Importer successfully imported " + rowCount + " rows");
+    }
 
-		private ExcelRowProcessor excelRowProcessor;
-		private ExcelReplicationSettings settings;
+    private static ExtendedXSSFSheetXMLHandler.SheetContentsHandler createSheetHandlerForHeader(int headerRowIndex, List<ExcelColumn> headerRow) {
+        return new ExtendedXSSFSheetXMLHandler.SheetContentsHandler() {
+            @Override
+            public void startRow(int rowNum) {
+                headerRow.clear();
+            }
 
-		private SheetHandler(ExcelReader xlsReader, ReadOnlySharedStringsTable stringsTable, StylesTable stylesTable,
-				int startRowNr, ExcelRowProcessor excelRowProcessor, int sheetNr) throws MendixReplicationException {
-			super(stringsTable, stylesTable, sheetNr, startRowNr);
-			this.excelRowProcessor = excelRowProcessor;
+            @Override
+            public void endRow(int rowNum) throws XLSXHeaderFoundException {
+                if (rowNum == headerRowIndex && !headerRow.isEmpty() && !headerRow.stream().allMatch(Objects::isNull)) {
+                    throw new XLSXHeaderFoundException("header row #" + (rowNum + 1));
+                } else if (rowNum > headerRowIndex) {
+                    throw new ExcelRuntimeException("Unable to find header row!!");
+                }
+            }
 
-			this.settings = xlsReader.getSettings();
-		}
+            @Override
+            public void cell(String cellReference, String formattedValue, String rawValue, CellType cellType, String formatString, XSSFComment comment) {
+                CellAddress cellAddr = new CellAddress(cellReference);
+                if (isHeaderRow(cellAddr)) {
+                    addToHeaderRow(cellAddr, cellType, formattedValue);
+                }
+            }
 
-		@Override
-		public void startElement(String uri, String localName, String name, Attributes attributes) throws SAXException {
-			if (evaluateTextTag(localName, this.handleCol)) {
-			} else if (evaluateColumn(localName, attributes)) {
-				if (this.getCurrentColumnNr() < this.columnsUsed.length)
-					this.handleCol = this.columnsUsed[this.getCurrentColumnNr()];
-				else
-					this.handleCol = false;
+            private boolean isHeaderRow(CellAddress cellAddr) {
+                return cellAddr.getRow() == headerRowIndex;
+            }
 
-				if (this.handleCol) {
-					evaluateCellStyle(attributes);
-				}
-			} else if (evaluateFormula(name)) {
-			} else if (evaluateRow(localName, attributes)) {
-			} else if (localName.equals("dimension")) { // only encountered once
-				int colTo = evaluateDimension(attributes);
+            private void addToHeaderRow(CellAddress cellAddr, CellType cellType, String formattedValue) {
+                int columnIndex = cellAddr.getColumn();
+                switch (cellType) {
+                    case FORMULA:
+                    case STRING:
+                        headerRow.add(new ExcelColumn(columnIndex, formattedValue));
+                        break;
+                    default:
+                        headerRow.add(null);
+                }
+            }
+        };
+    }
 
-				this.columnsUsed = new boolean[colTo + 1];
-				for (int i = 0; i < this.columnsUsed.length; i++) {
-					this.columnsUsed[i] = this.settings.aliasIsMapped(String.valueOf(i));
-				}
-			}
-		}
+    private static ExtendedXSSFSheetXMLHandler.SheetContentsHandler createSheetHandlerForData(int sheetIdx, int startRowIndex, ExcelRowProcessor rowProcessor, Predicate<String> isColumnUsed) {
+        return new ExtendedXSSFSheetXMLHandler.SheetContentsHandler() {
+            final ArrayList<ExcelRowProcessor.ExcelCellData> data = new ArrayList<>();
+            boolean isNewRowStarted = false;
 
-		@Override
-		public void endElement(String uri, String localName, String name) throws SAXException {
-			// If there is something wrong with the Excel XML then we don't try to fix it
-			// here.
-			if (this.shouldHandleRow()) {
-				closeTextProcessing(localName, this.handleCol);
+            @Override
+            public void startRow(int rowNum) {
+                isNewRowStarted = true;
+                data.clear();
+            }
 
-				if (localName.equals("row")) {
-					boolean processRow = false;
-					// Check that at least one value is present, we want to skip blank lines
-					for (Object value : this.getValues()) {
-						if (null != value && value.toString().trim().length() != 0) {
-							processRow = true;
-							break;
-						}
-					}
+            @Override
+            public void endRow(int rowNum) throws SAXException {
+                if (!data.isEmpty()) {
+                    processRowData(rowNum);
+                    data.clear();
+                }
+                isNewRowStarted = false;
+            }
 
-					if (processRow) {
-						try {
-							this.excelRowProcessor.processValues(this.getValues(), this.getCurrentRow() - 1,
-									this.getCurrentSheet());
-						} catch (MendixReplicationException e) {
-							throw new SAXException("Unable to store Excel row. Error found in row of cell nr: "
-									+ this.getCurrentColumnStr(), e);
-						}
-					}
-				}
-			}
-		}
+            private void processRowData(int rowNum) {
+                try {
+                    ExcelRowProcessor.ExcelCellData[] rowData = data.toArray(new ExcelRowProcessor.ExcelCellData[0]);
+                    rowProcessor.processValues(rowData, rowNum, sheetIdx);
+                } catch (MendixReplicationException e) {
+                    throw new ExcelRuntimeException("Unable to process Excel row #" + (rowNum + 1) + " @Sheet #" + sheetIdx, e);
+                }
+            }
 
-	}
+            @Override
+            public void cell(String cellReference, String formattedValue, String rawValue, CellType cellType, String formatString, XSSFComment comment) {
+                var cellAddr = new CellAddress(cellReference);
+                int columnIndex = cellAddr.getColumn();
+                try {
+                    if (cellAddr.getRow() >= startRowIndex && isColumnUsed.test(String.valueOf(columnIndex))) {
+                        if (logNode.isTraceEnabled())
+                            logNode.trace(String.format("Reading %s / '%s' / %s", cellReference, rawValue, cellType));
+                        if (rawValue == null) {
+                            data.add(null);
+                            return;
+                        }
+                        switch (cellType) {
+                            case BOOLEAN:
+                                data.add(new ExcelRowProcessor.ExcelCellData(columnIndex, rawValue, Integer.parseInt(rawValue) == 1));
+                                break;
+                            case ERROR:
+                                // imported as null, because this can be handled in Mendix
+                                if (rawValue.startsWith("#")) // Check if the error is due to a formula
+                                {
+                                    ExcelReader.logNode.error("Unable to import data due to invalid formula at cell address " + cellAddr);
+                                    throw new ExcelRuntimeException("Unable to import data due to invalid formula at Excel row #" + (cellAddr.getRow() + 1));
+                                }
+                                data.add(new ExcelRowProcessor.ExcelCellData(columnIndex, rawValue, "ERROR:" + rawValue));
+                                break;
+                            case FORMULA:
+                                data.add(new ExcelRowProcessor.ExcelCellData(columnIndex, rawValue, rawValue));
+                                break;
+                            case STRING: // We haven't seen this yet.
+                                data.add(new ExcelRowProcessor.ExcelCellData(columnIndex, rawValue, formattedValue));
+                                break;
+                            case NUMERIC:
+                                if (formatString != null) {
+                                    final double dblCellValue = Double.parseDouble(rawValue);
+                                    if (logNode.isTraceEnabled())
+                                        logNode.trace(String.format("Formatting %s / '%s' using format: '%s' as %s", cellReference, rawValue, formatString, formattedValue));
+                                    data.add(new ExcelRowProcessor.ExcelCellData(columnIndex, dblCellValue, formattedValue, formatString));
+                                } else {
+                                    data.add(new ExcelRowProcessor.ExcelCellData(columnIndex, rawValue, null));
+                                }
+                                break;
+                            default:
+                                data.add(null);
+                        }
+                    }
+                } catch (Exception e) {
+                    throw new ExcelRuntimeException(String.format("Unable to read Excel row #%d and cell #%d @Sheet #%d", cellAddr.getRow() + 1, columnIndex + 1, sheetIdx), e);
+                }
+            }
+        };
+    }
 }

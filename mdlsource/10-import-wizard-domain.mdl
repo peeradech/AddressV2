@@ -1,0 +1,157 @@
+mdl 1;
+-- Import wizard: English names on master data, staging tables for the 4 Excel sheets,
+-- an issue log for the check report, and the non-persistent wizard state.
+
+/** จังหวัด */
+create or modify persistent entity "Address"."Province" (
+  /** รหัสเมือง/จังหวัด */
+  "ProvinceCode": String(200),
+  /** เมือง/จังหวัด */
+  "Province": String(200),
+  /** จังหวัด (อังกฤษ) */
+  "ProvinceEN": String(200),
+  /** กำหนดใช้งาน/ไม่ใช้งาน */
+  "IsActive": Boolean default true,
+  Owner: AutoOwner,
+  ChangedBy: AutoChangedBy,
+  CreatedDate: AutoCreatedDate,
+  ChangedDate: AutoChangedDate
+)
+index ("Province");
+
+/** เขต/อำเภอ */
+create or modify persistent entity "Address"."District" (
+  /** รหัสเขต/อำเภอ */
+  "DistrictCode": String(200),
+  /** เขต/อำเภอ */
+  "District": String(200),
+  /** เขต/อำเภอ (อังกฤษ) */
+  "DistrictEN": String(200),
+  /** กำหนดใช้งาน/ไม่ใช้งาน */
+  "IsActive": Boolean default true,
+  Owner: AutoOwner,
+  ChangedBy: AutoChangedBy,
+  CreatedDate: AutoCreatedDate,
+  ChangedDate: AutoChangedDate
+)
+index ("District");
+
+/** แขวง/ตำบล */
+create or modify persistent entity "Address"."SubDistrict" (
+  /** รหัสแขวง/ตำบล */
+  "SubDistrictCode": String(200),
+  /** แขวง/ตำบล */
+  "SubDistrict": String(200),
+  /** แขวง/ตำบล (อังกฤษ) */
+  "SubDistrictEN": String(200),
+  /** กำหนดใช้งาน/ไม่ใช้งาน */
+  "IsActive": Boolean default true,
+  Owner: AutoOwner,
+  ChangedBy: AutoChangedBy,
+  CreatedDate: AutoCreatedDate,
+  ChangedDate: AutoChangedDate
+)
+index ("SubDistrict");
+
+/** Staging: one row of sheet 1 (Province) of the address Excel file. */
+create or modify persistent entity "Address"."ImportProvinceRow" (
+  "ProvinceTH": String(200),
+  "ProvinceCode": String(200),
+  "ProvinceEN": String(200),
+  "Active": String(50)
+);
+
+/** Staging: one row of sheet 2 (District). */
+create or modify persistent entity "Address"."ImportDistrictRow" (
+  "ProvinceCode": String(200),
+  "Province": String(200),
+  "DistrictCode": String(200),
+  "DistrictTH": String(200),
+  "DistrictEN": String(200),
+  "Active": String(50)
+);
+
+/** Staging: one row of sheet 3 (Sub district). */
+create or modify persistent entity "Address"."ImportSubDistrictRow" (
+  "ProvinceCode": String(200),
+  "Province": String(200),
+  "DistrictCode": String(200),
+  "District": String(200),
+  "SubDistrictCode": String(200),
+  "SubDistrictTH": String(200),
+  "SubDistrictEN": String(200),
+  "Active": String(50)
+)
+index ("Province", "District", "SubDistrictTH");
+
+/** Staging: one row of sheet 4 (Postcode). Rows are matched to a sub-district by province + district + sub-district name. */
+create or modify persistent entity "Address"."ImportPostcodeRow" (
+  "Province": String(200),
+  "District": String(200),
+  "SubDistrict": String(200),
+  "Postcode": String(50),
+  "Remark": String(unlimited),
+  "Active": String(50),
+  /** Sub-district code resolved during the check; empty when the row is skipped. */
+  "SubDistrictCode": String(200),
+  /** SubDistrictCode + postcode, used to find duplicate rows. */
+  "MatchKey": String(400),
+  /** Empty when the row will be imported, otherwise why it is skipped. */
+  "Issue": String(200)
+);
+
+/** A row of the Excel file that the check will not import, with the reason. */
+create or modify persistent entity "Address"."ImportIssue" (
+  "Sheet": String(50),
+  "Reason": String(200),
+  "Detail": String(500)
+);
+
+/** State of the import wizard (one per opening). */
+create or modify non-persistent entity "Address"."ImportWizard" (
+  /** 1 = Excel template, 2 = import data, 3 = done */
+  "Step": Integer default 1,
+  "TemplatesReady": Boolean default false,
+  "IsChecked": Boolean default false,
+  "FileName": String(200),
+  "RowsProvince": Integer default 0,
+  "RowsDistrict": Integer default 0,
+  "RowsSubDistrict": Integer default 0,
+  "RowsPostcode": Integer default 0,
+  "ReadyProvince": Integer default 0,
+  "ReadyDistrict": Integer default 0,
+  "ReadySubDistrict": Integer default 0,
+  "ReadyPostcode": Integer default 0,
+  "SkippedTest": Integer default 0,
+  "SkippedMismatch": Integer default 0,
+  "SkippedDuplicate": Integer default 0,
+  "SkippedBlank": Integer default 0,
+  "ImportedProvince": Integer default 0,
+  "ImportedDistrict": Integer default 0,
+  "ImportedSubDistrict": Integer default 0,
+  "ImportedPostcode": Integer default 0,
+  "Message": String(unlimited),
+  /** What is in the database now; shown on step 2 because the import replaces it. */
+  "ExistingInfo": String(unlimited)
+);
+
+-- Access: master data (re-stated so the new EN attributes are readable/writable)
+revoke all on entity "Address"."Province" from "Address"."Administrator";
+grant create, delete, read *, write * on entity "Address"."Province" to "Address"."Administrator";
+revoke all on entity "Address"."District" from "Address"."Administrator";
+grant create, delete, read *, write * on entity "Address"."District" to "Address"."Administrator";
+revoke all on entity "Address"."SubDistrict" from "Address"."Administrator";
+grant create, delete, read *, write * on entity "Address"."SubDistrict" to "Address"."Administrator";
+
+-- Access: wizard and staging are admin-only
+grant create, delete, read *, write * on entity "Address"."ImportProvinceRow" to "Address"."Administrator";
+grant create, delete, read *, write * on entity "Address"."ImportDistrictRow" to "Address"."Administrator";
+grant create, delete, read *, write * on entity "Address"."ImportSubDistrictRow" to "Address"."Administrator";
+grant create, delete, read *, write * on entity "Address"."ImportPostcodeRow" to "Address"."Administrator";
+grant create, delete, read *, write * on entity "Address"."ImportIssue" to "Address"."Administrator";
+grant create, delete, read *, write * on entity "Address"."ImportWizard" to "Address"."Administrator";
+
+-- Keep the existing read access for normal users (new EN attributes included)
+grant create, read * on entity "Address"."Province" to "Address"."User";
+grant read * on entity "Address"."District" to "Address"."User";
+grant read * on entity "Address"."SubDistrict" to "Address"."User";

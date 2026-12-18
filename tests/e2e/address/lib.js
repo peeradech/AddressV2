@@ -1,0 +1,65 @@
+// Shared helpers for the Address module journeys (Mx 9.24 classic widgets).
+const { chromium } = require('playwright');
+const BASE = process.env.BASE_URL || 'http://localhost:8081';
+const SHOTS = process.env.OUT || 'tests/e2e/address/shots';
+
+async function open({ width = 1280, height = 900 } = {}) {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width, height } });
+  await page.goto(BASE + '/login.html');
+  await page.fill('#usernameInput', process.env.TEST_USER || 'MxAdmin');
+  await page.fill('#passwordInput', process.env.TEST_PASS || 'Admin123!');
+  await page.click('#loginButton');
+  await page.waitForSelector('.mx-page', { timeout: 30000 });
+  return { browser, page };
+}
+
+async function settle(page, ms = 400) {
+  await page.waitForFunction(() => !document.querySelector('.mx-progress, .mx-underlay.mx-progress'), null, { timeout: 120000 }).catch(() => {});
+  await page.waitForTimeout(ms);
+}
+
+async function gotoOverview(page) {
+  await page.click('.mx-name-navigationTree3-1');
+  await page.waitForSelector('.mx-name-tabControl1');
+  await settle(page, 800);
+}
+
+async function tab(page, name) {
+  await page.click(`.mx-name-tabControl1 a.mx-name-${name}`);
+  await settle(page, 600);
+}
+
+// "1 to 20 of 77" → 77
+async function gridTotal(page, grid) {
+  const t = await page.textContent(`.mx-name-${grid} .mx-grid-paging-status, .mx-name-${grid} .mx-grid-pagingbar`).catch(() => '');
+  const m = (t || '').match(/of\s+([\d,]+)/);
+  return m ? Number(m[1].replace(/,/g, '')) : null;
+}
+
+async function dialogText(page) {
+  const d = await page.$('.mx-dialog .mx-dialog-body, .modal-dialog .modal-body');
+  return d ? (await d.textContent()).trim() : null;
+}
+
+// Close every open message dialog (they stack).
+async function closeDialog(page) {
+  for (let i = 0; i < 5; i++) {
+    const btns = await page.$$('.mx-dialog.mx-dialog-info .mx-dialog-footer button, .mx-dialog.mx-dialog-warning .mx-dialog-footer button, .mx-dialog.mx-dialog-error .mx-dialog-footer button');
+    if (!btns.length) return;
+    const btn = btns[btns.length - 1];   // topmost dialog is last in the DOM
+    await btn.click(); await settle(page, 300);
+  }
+}
+
+// Wait for a message dialog and return its text (null on timeout).
+async function waitDialog(page, timeout = 300000) {
+  const el = await page.waitForSelector('.mx-dialog.mx-dialog-info, .mx-dialog.mx-dialog-warning, .mx-dialog.mx-dialog-error', { timeout }).catch(() => null);
+  if (!el) return null;
+  const body = await el.$('.mx-dialog-body');
+  return body ? (await body.textContent()).trim() : (await el.textContent()).trim();
+}
+
+async function logout(browser) { await browser.close(); }
+
+module.exports = { BASE, SHOTS, open, settle, gotoOverview, tab, gridTotal, dialogText, closeDialog, waitDialog, logout };

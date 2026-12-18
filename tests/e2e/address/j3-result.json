@@ -1,0 +1,70 @@
+[
+ {
+  "id": "J3.1 Province Active/Inactive flips the Active column",
+  "ok": true,
+  "detail": {
+   "province": "กรุงเทพมหานคร",
+   "before": "Yes",
+   "after": "No"
+  }
+ },
+ {
+  "id": "J3.2 an inactive Province is NOT offered in the Postcode picker (76 of 77)",
+  "ok": true,
+  "detail": {
+   "province": "กรุงเทพมหานคร",
+   "offered": false,
+   "count": 76
+  }
+ },
+ {
+  "id": "J3.3 Province toggled back to its original state",
+  "ok": true,
+  "detail": {
+   "now": "Yes"
+  }
+ },
+ {
+  "id": "J3.4 District Active/Inactive flips the Active column",
+  "ok": true,
+  "detail": {
+   "district": "พระนคร",
+   "before": "Yes",
+   "after": "No"
+  }
+ },
+ {
+  "id": "J3.5 an inactive District is NOT offered under its Province",
+  "ok": true,
+  "detail": {
+   "province": "กรุงเทพมหานคร",
+   "district": "พระนคร",
+   "offered": false
+  }
+ },
+ {
+  "id": "J3.6 District toggled back to its original state",
+  "ok": true,
+  "detail": {
+   "now": "Yes"
+  }
+ },
+ {
+  "id": "J3.7 Edit opens with the row's Province/District/Sub district/postcode selected",
+  "ok": true,
+  "detail": {
+   "row": [
+    "กรุงเทพมหานคร",
+    "พระนคร",
+    "พระบรมมหาราชวัง",
+    "10200"
+   ],
+   "shown": [
+    "กรุงเทพมหานคร",
+    "พระนคร",
+    "พระบรมมหาราชวัง",
+    "10200"
+   ]
+  }
+ }
+]

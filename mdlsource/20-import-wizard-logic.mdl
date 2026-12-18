@@ -1,0 +1,478 @@
+mdl 1;
+-- Import wizard logic: step 1 builds the 4 Excel templates, step 2 checks the file into
+-- staging tables and then replaces all address data, step 3 shows the result.
+-- Template titles start with 'Address - ' so the wizard can find (and rebuild) its own.
+
+/** Add one attribute column to an ExcelImporter template. Returns false when the attribute is not known to MxModelReflection. */
+create or modify microflow "Address"."SUB_ImportWizard_AddColumn" (
+  $Template: ExcelImporter.Template,
+  $ObjectType: MxModelReflection.MxObjectType,
+  $ColNumber: Integer,
+  $Text: String,
+  $AttributeName: String
+)
+returns Boolean as $Added
+folder 'Microflow/ImportWizard'
+begin
+  retrieve $Member from MxModelReflection.MxObjectMember
+    where AttributeName = $AttributeName
+      and MxModelReflection.MxObjectMember_MxObjectType = $ObjectType
+    first;
+  if $Member = empty then
+    log error node 'AddressImport' 'Attribute {1} of {2} is not synchronised in MxModelReflection' with ({1} = $AttributeName, {2} = $ObjectType/CompleteName);
+    return false;
+  end if;
+  $Column = create ExcelImporter.Column (
+    ColNumber = $ColNumber,
+    Text = $Text,
+    MappingType = ExcelImporter.MappingType.Attribute,
+    IsKey = ExcelImporter.YesNo.No,
+    DataSource = ExcelImporter.DataSource.CellValue,
+    ExcelImporter.Column_Template = $Template,
+    ExcelImporter.Column_MxObjectType = $ObjectType,
+    ExcelImporter.Column_MxObjectMember = $Member
+  );
+  commit $Column;
+  return true;
+end;
+
+/** Create one template that imports a sheet into a staging entity, one object per row. */
+create or modify microflow "Address"."SUB_ImportWizard_NewTemplate" (
+  $Title: String,
+  $SheetIndex: Integer,
+  $EntityName: String
+)
+returns ExcelImporter.Template as $Template
+folder 'Microflow/ImportWizard'
+begin
+  retrieve $ObjectType from MxModelReflection.MxObjectType
+    where CompleteName = $EntityName
+    first;
+  if $ObjectType = empty then
+    log error node 'AddressImport' 'Entity {1} is not synchronised in MxModelReflection' with ({1} = $EntityName);
+    return empty;
+  end if;
+  $NewTemplate = create ExcelImporter.Template (
+    Title = $Title,
+    Description = 'Created by the address import wizard',
+    SheetIndex = $SheetIndex,
+    HeaderRowNumber = 1,
+    FirstDataRowNumber = 2,
+    ImportAction = ExcelImporter.ImportActions.CreateObjects,
+    Status = ExcelImporter.Status.VALID,
+    ExcelImporter.Template_MxObjectType = $ObjectType
+  );
+  commit $NewTemplate;
+  retrieve $Properties from $NewTemplate/ExcelImporter.Template_AdditionalProperties;
+  if $Properties != empty then
+    change $Properties (PrintStatisticsMessages = ExcelImporter.StatisticsLevel.AllStatistics);
+    commit $Properties;
+  end if;
+  return $NewTemplate;
+end;
+
+/** Delete every template the wizard (or the old import buttons) created, columns first. */
+create or modify microflow "Address"."SUB_ImportWizard_DeleteTemplates" ()
+folder 'Microflow/ImportWizard'
+begin
+  retrieve $Templates from ExcelImporter.Template
+    where starts-with(Title, 'Address - ')
+       or Title = 'District' or Title = 'Sub District'
+       or Title = 'Postcode' or Title = 'Postcode Sync';
+  loop $Template in $Templates begin
+    retrieve $Columns from ExcelImporter.Column
+      where ExcelImporter.Column_Template = $Template;
+    delete $Columns;
+    delete $Template;
+  end loop;
+end;
+
+/** Step 1: make sure MxModelReflection knows the Address entities, then (re)build the 4 templates. */
+create or modify microflow "Address"."ACT_ImportWizard_CreateTemplates" (
+  $Wizard: Address.ImportWizard
+)
+folder 'Microflow/ImportWizard'
+begin
+  -- First sync registers the modules; the second (after the flag is set) syncs the Address entities
+  call microflow MxModelReflection.IVK_SyncObjects();
+  retrieve $Module from MxModelReflection.Module
+    where ModuleName = 'Address'
+    first;
+  @caption 'Address module known?'
+  if $Module = empty then
+    change $Wizard (Message = 'Could not find the Address module in MxModelReflection. See the application log.');
+    return;
+  end if;
+  change $Module (SynchronizeObjectsWithinModule = true);
+  commit $Module;
+  call microflow MxModelReflection.IVK_SyncObjects();
+
+  call microflow Address.SUB_ImportWizard_DeleteTemplates();
+
+  declare $Ok Boolean = true;
+
+  $TProvince = call microflow Address.SUB_ImportWizard_NewTemplate(Title = 'Address - Province', SheetIndex = 1, EntityName = 'Address.ImportProvinceRow');
+  if $TProvince = empty then
+    set $Ok = false;
+  else
+    retrieve $OTProvince from $TProvince/ExcelImporter.Template_MxObjectType;
+    $A1 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TProvince, ObjectType = $OTProvince, ColNumber = 0, Text = 'จังหวัด (ไทย)', AttributeName = 'ProvinceTH');
+    set $Ok = $Ok and $A1;
+    $A2 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TProvince, ObjectType = $OTProvince, ColNumber = 1, Text = 'รหัสจังหวัด', AttributeName = 'ProvinceCode');
+    set $Ok = $Ok and $A2;
+    $A3 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TProvince, ObjectType = $OTProvince, ColNumber = 2, Text = 'จังหวัด (อังกฤษ)', AttributeName = 'ProvinceEN');
+    set $Ok = $Ok and $A3;
+    $A4 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TProvince, ObjectType = $OTProvince, ColNumber = 3, Text = 'สถานะใช้งาน', AttributeName = 'Active');
+    set $Ok = $Ok and $A4;
+  end if;
+
+  $TDistrict = call microflow Address.SUB_ImportWizard_NewTemplate(Title = 'Address - District', SheetIndex = 2, EntityName = 'Address.ImportDistrictRow');
+  if $TDistrict = empty then
+    set $Ok = false;
+  else
+    retrieve $OTDistrict from $TDistrict/ExcelImporter.Template_MxObjectType;
+    $A5 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TDistrict, ObjectType = $OTDistrict, ColNumber = 0, Text = 'รหัสจังหวัด', AttributeName = 'ProvinceCode');
+    set $Ok = $Ok and $A5;
+    $A6 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TDistrict, ObjectType = $OTDistrict, ColNumber = 1, Text = 'จังหวัด', AttributeName = 'Province');
+    set $Ok = $Ok and $A6;
+    $A7 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TDistrict, ObjectType = $OTDistrict, ColNumber = 2, Text = 'รหัสเขต/อำเภอ', AttributeName = 'DistrictCode');
+    set $Ok = $Ok and $A7;
+    $A8 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TDistrict, ObjectType = $OTDistrict, ColNumber = 3, Text = 'เขต/อำเภอ (ไทย)', AttributeName = 'DistrictTH');
+    set $Ok = $Ok and $A8;
+    $A9 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TDistrict, ObjectType = $OTDistrict, ColNumber = 4, Text = 'เขต/อำเภอ (อังกฤษ)', AttributeName = 'DistrictEN');
+    set $Ok = $Ok and $A9;
+    $A10 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TDistrict, ObjectType = $OTDistrict, ColNumber = 5, Text = 'สถานะใช้งาน', AttributeName = 'Active');
+    set $Ok = $Ok and $A10;
+  end if;
+
+  $TSub = call microflow Address.SUB_ImportWizard_NewTemplate(Title = 'Address - Sub district', SheetIndex = 3, EntityName = 'Address.ImportSubDistrictRow');
+  if $TSub = empty then
+    set $Ok = false;
+  else
+    retrieve $OTSub from $TSub/ExcelImporter.Template_MxObjectType;
+    $A11 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TSub, ObjectType = $OTSub, ColNumber = 0, Text = 'รหัสจังหวัด', AttributeName = 'ProvinceCode');
+    set $Ok = $Ok and $A11;
+    $A12 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TSub, ObjectType = $OTSub, ColNumber = 1, Text = 'จังหวัด', AttributeName = 'Province');
+    set $Ok = $Ok and $A12;
+    $A13 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TSub, ObjectType = $OTSub, ColNumber = 2, Text = 'รหัสเขต/อำเภอ', AttributeName = 'DistrictCode');
+    set $Ok = $Ok and $A13;
+    $A14 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TSub, ObjectType = $OTSub, ColNumber = 3, Text = 'เขต/อำเภอ', AttributeName = 'District');
+    set $Ok = $Ok and $A14;
+    $A15 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TSub, ObjectType = $OTSub, ColNumber = 4, Text = 'รหัสแขวง/ตำบล', AttributeName = 'SubDistrictCode');
+    set $Ok = $Ok and $A15;
+    $A16 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TSub, ObjectType = $OTSub, ColNumber = 5, Text = 'แขวง/ตำบล (ไทย)', AttributeName = 'SubDistrictTH');
+    set $Ok = $Ok and $A16;
+    $A17 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TSub, ObjectType = $OTSub, ColNumber = 6, Text = 'แขวง/ตำบล (อังกฤษ)', AttributeName = 'SubDistrictEN');
+    set $Ok = $Ok and $A17;
+    $A18 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TSub, ObjectType = $OTSub, ColNumber = 7, Text = 'สถานะใช้งาน', AttributeName = 'Active');
+    set $Ok = $Ok and $A18;
+  end if;
+
+  $TPostcode = call microflow Address.SUB_ImportWizard_NewTemplate(Title = 'Address - Postcode', SheetIndex = 4, EntityName = 'Address.ImportPostcodeRow');
+  if $TPostcode = empty then
+    set $Ok = false;
+  else
+    retrieve $OTPostcode from $TPostcode/ExcelImporter.Template_MxObjectType;
+    $A19 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TPostcode, ObjectType = $OTPostcode, ColNumber = 0, Text = 'Province', AttributeName = 'Province');
+    set $Ok = $Ok and $A19;
+    $A20 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TPostcode, ObjectType = $OTPostcode, ColNumber = 1, Text = 'District', AttributeName = 'District');
+    set $Ok = $Ok and $A20;
+    $A21 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TPostcode, ObjectType = $OTPostcode, ColNumber = 2, Text = 'Sub district', AttributeName = 'SubDistrict');
+    set $Ok = $Ok and $A21;
+    $A22 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TPostcode, ObjectType = $OTPostcode, ColNumber = 3, Text = 'Postcode', AttributeName = 'Postcode');
+    set $Ok = $Ok and $A22;
+    $A23 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TPostcode, ObjectType = $OTPostcode, ColNumber = 4, Text = 'Remark', AttributeName = 'Remark');
+    set $Ok = $Ok and $A23;
+    $A24 = call microflow Address.SUB_ImportWizard_AddColumn(Template = $TPostcode, ObjectType = $OTPostcode, ColNumber = 5, Text = 'Active', AttributeName = 'Active');
+    set $Ok = $Ok and $A24;
+  end if;
+
+  if $Ok then
+    change $Wizard (TemplatesReady = true, Step = 2, IsChecked = false, Message = 'The 4 Excel templates are ready.');
+  else
+    change $Wizard (TemplatesReady = false, Message = 'Some templates could not be created. See the application log (node AddressImport).');
+  end if;
+end;
+
+/** Remove every staging row and every issue from the previous check. */
+create or modify microflow "Address"."SUB_ImportWizard_ClearStaging" ()
+folder 'Microflow/ImportWizard'
+begin
+  retrieve $P from Address.ImportProvinceRow;
+  delete $P;
+  retrieve $D from Address.ImportDistrictRow;
+  delete $D;
+  retrieve $S from Address.ImportSubDistrictRow;
+  delete $S;
+  retrieve $Z from Address.ImportPostcodeRow;
+  delete $Z;
+  retrieve $I from Address.ImportIssue;
+  delete $I refresh;
+end;
+
+/** Import one sheet into its staging table with the named template. Returns the number of rows read. */
+create or modify microflow "Address"."SUB_ImportWizard_ImportSheet" (
+  $Document: ExcelImporter.TemplateDocument,
+  $Title: String
+)
+returns Integer as $Rows
+folder 'Microflow/ImportWizard'
+begin
+  retrieve $Template from ExcelImporter.Template
+    where Title = $Title
+    first;
+  if $Template = empty then
+    return -1;
+  end if;
+  $Count = call java action ExcelImporter.StartImportByTemplate(TemplateObject = $Template, ImportExcelDoc = $Document, ImportObjectParameter = empty) on error without rollback begin
+    log error node 'AddressImport' 'Could not read sheet {1} of {2}: {3}' with ({1} = $Title, {2} = $Document/Name, {3} = $latestError/Message) with stacktrace;
+    return -2;
+  end error;
+  return $Count;
+end;
+
+/** Step 2a: read the 4 sheets into staging, validate every row and report what will be imported and what will be skipped. Nothing in the address tables changes. */
+create or modify microflow "Address"."ACT_ImportWizard_Check" (
+  $Wizard: Address.ImportWizard
+)
+folder 'Microflow/ImportWizard'
+begin
+  call microflow Address.SUB_ImportWizard_ClearStaging();
+
+  $Document = create ExcelImporter.TemplateDocument (Name = 'address.xls');
+  $Read = call java action CommunityCommons.GetFileContentsFromResource(filename = @Address.FileDataLocation, fileDocument = $Document);
+  commit $Document;
+
+  $RowsP = call microflow Address.SUB_ImportWizard_ImportSheet(Document = $Document, Title = 'Address - Province');
+  $RowsD = call microflow Address.SUB_ImportWizard_ImportSheet(Document = $Document, Title = 'Address - District');
+  $RowsS = call microflow Address.SUB_ImportWizard_ImportSheet(Document = $Document, Title = 'Address - Sub district');
+  $RowsZ = call microflow Address.SUB_ImportWizard_ImportSheet(Document = $Document, Title = 'Address - Postcode');
+  delete $Document;
+
+  @caption 'File unreadable?'
+  if $RowsP = -2 or $RowsD = -2 or $RowsS = -2 or $RowsZ = -2 then
+    change $Wizard (IsChecked = false, Message = 'The Excel file could not be read (' + @Address.FileDataLocation + '). It must be an .xls file with the sheets Province, District, Sub district and Postcode. See the application log (node AddressImport).');
+    return;
+  end if;
+  @caption 'Template missing?'
+  if $RowsP < 0 or $RowsD < 0 or $RowsS < 0 or $RowsZ < 0 then
+    change $Wizard (IsChecked = false, TemplatesReady = false, Step = 1, Message = 'An Excel template is missing. Create the templates again in step 1.');
+    return;
+  end if;
+
+  $Issues = create list of Address.ImportIssue;
+  declare $Test Integer = 0;
+  declare $Mismatch Integer = 0;
+  declare $Duplicate Integer = 0;
+  declare $Blank Integer = 0;
+
+  -- Provinces: only active rows are imported; inactive rows are test data
+  retrieve $PRows from Address.ImportProvinceRow;
+  $PReady = filter $PRows where $currentObject/Active = 'ใช่';
+  $PSkip = filter $PRows where $currentObject/Active != 'ใช่';
+  loop $P in $PSkip begin
+    $IssueP = create Address.ImportIssue (Sheet = 'Province', Reason = 'Inactive / test row', Detail = $P/ProvinceCode + ' ' + $P/ProvinceTH);
+    add $IssueP to $Issues;
+    set $Test = $Test + 1;
+  end loop;
+
+  -- Districts: active, and their province is imported
+  retrieve $DRows from Address.ImportDistrictRow;
+  $DReady = create list of Address.ImportDistrictRow;
+  loop $D in $DRows begin
+    $DProvince = find $PReady by ProvinceCode = $D/ProvinceCode;
+    if $D/Active != 'ใช่' then
+      $IssueD = create Address.ImportIssue (Sheet = 'District', Reason = 'Inactive / test row', Detail = $D/DistrictCode + ' ' + $D/DistrictTH);
+      add $IssueD to $Issues;
+      set $Test = $Test + 1;
+    elsif $DProvince = empty then
+      $IssueD2 = create Address.ImportIssue (Sheet = 'District', Reason = 'Province code not found', Detail = $D/ProvinceCode + ' / ' + $D/DistrictCode + ' ' + $D/DistrictTH);
+      add $IssueD2 to $Issues;
+      set $Mismatch = $Mismatch + 1;
+    else
+      add $D to $DReady;
+    end if;
+  end loop;
+
+  -- Sub-districts: active, and their district is imported
+  retrieve $SRows from Address.ImportSubDistrictRow;
+  $SReady = create list of Address.ImportSubDistrictRow;
+  loop $S in $SRows begin
+    $SDistrict = find $DReady by DistrictCode = $S/DistrictCode;
+    if $S/Active != 'ใช่' then
+      $IssueS = create Address.ImportIssue (Sheet = 'Sub district', Reason = 'Inactive / test row', Detail = $S/SubDistrictCode + ' ' + $S/SubDistrictTH);
+      add $IssueS to $Issues;
+      set $Test = $Test + 1;
+    elsif $SDistrict = empty then
+      $IssueS2 = create Address.ImportIssue (Sheet = 'Sub district', Reason = 'District code not found', Detail = $S/DistrictCode + ' / ' + $S/SubDistrictCode + ' ' + $S/SubDistrictTH);
+      add $IssueS2 to $Issues;
+      set $Mismatch = $Mismatch + 1;
+    else
+      add $S to $SReady;
+    end if;
+  end loop;
+
+  -- Postcodes: matched to a sub-district by province + district + sub-district name
+  retrieve $ZRows from Address.ImportPostcodeRow;
+  $ZReady = create list of Address.ImportPostcodeRow;
+  loop $Z in $ZRows begin
+    if trim($Z/Postcode) = '' then
+      change $Z (Issue = 'No postcode');
+      $IssueZ1 = create Address.ImportIssue (Sheet = 'Postcode', Reason = 'No postcode', Detail = $Z/Province + ' / ' + $Z/District + ' / ' + $Z/SubDistrict);
+      add $IssueZ1 to $Issues;
+      set $Blank = $Blank + 1;
+    else
+      $Match = find $SReady where $currentObject/SubDistrictTH = trim($Z/SubDistrict)
+        and $currentObject/District = trim($Z/District)
+        and $currentObject/Province = trim($Z/Province);
+      if $Match = empty then
+        change $Z (Issue = 'Province / district / sub-district do not match');
+        $IssueZ2 = create Address.ImportIssue (Sheet = 'Postcode', Reason = 'Province / district / sub-district do not match', Detail = $Z/Province + ' / ' + $Z/District + ' / ' + $Z/SubDistrict + ' / ' + $Z/Postcode);
+        add $IssueZ2 to $Issues;
+        set $Mismatch = $Mismatch + 1;
+      else
+        declare $Key String = $Match/SubDistrictCode + '|' + trim($Z/Postcode);
+        $Same = find $ZReady by MatchKey = $Key;
+        if $Same != empty then
+          change $Z (Issue = 'Duplicate row', MatchKey = $Key);
+          $IssueZ3 = create Address.ImportIssue (Sheet = 'Postcode', Reason = 'Duplicate row', Detail = $Z/Province + ' / ' + $Z/District + ' / ' + $Z/SubDistrict + ' / ' + $Z/Postcode);
+          add $IssueZ3 to $Issues;
+          set $Duplicate = $Duplicate + 1;
+        else
+          change $Z (Issue = empty, SubDistrictCode = $Match/SubDistrictCode, MatchKey = $Key);
+          add $Z to $ZReady;
+        end if;
+      end if;
+    end if;
+  end loop;
+  commit $ZRows;
+  commit $Issues refresh;
+
+  $NP = count $PReady;
+  $ND = count $DReady;
+  $NS = count $SReady;
+  $NZ = count $ZReady;
+  declare $NSkipped Integer = $Test + $Mismatch + $Duplicate + $Blank;
+  change $Wizard (
+    IsChecked = true,
+    RowsProvince = $RowsP, RowsDistrict = $RowsD, RowsSubDistrict = $RowsS, RowsPostcode = $RowsZ,
+    ReadyProvince = $NP, ReadyDistrict = $ND, ReadySubDistrict = $NS, ReadyPostcode = $NZ,
+    SkippedTest = $Test, SkippedMismatch = $Mismatch, SkippedDuplicate = $Duplicate, SkippedBlank = $Blank,
+    Message = if $NSkipped = 0 then 'Every row in the file is ready to import.'
+      else toString($NSkipped) + ' row(s) will be skipped. They are listed below; fix them in the Excel file and check again, or import without them.'
+  );
+end;
+
+/** Step 2b: delete all address data and import the checked rows from staging. The whole microflow is one transaction: an error rolls everything back. */
+create or modify microflow "Address"."ACT_ImportWizard_Import" (
+  $Wizard: Address.ImportWizard
+)
+folder 'Microflow/ImportWizard'
+begin
+  if not($Wizard/IsChecked) then
+    change $Wizard (Message = 'Check the file before importing.');
+    return;
+  end if;
+  log info node 'AddressImport' 'Replacing all address data from {1}' with ({1} = @Address.FileDataLocation);
+
+  -- 1. Clear existing address data
+  retrieve $OldPostcodes from Address.Postcode;
+  delete $OldPostcodes;
+  retrieve $OldSubs from Address.SubDistrict;
+  delete $OldSubs;
+  retrieve $OldDistricts from Address.District;
+  delete $OldDistricts;
+  retrieve $OldProvinces from Address.Province;
+  delete $OldProvinces;
+
+  -- 2. Provinces
+  retrieve $PRows from Address.ImportProvinceRow
+    where Active = 'ใช่';
+  $Provinces = create list of Address.Province;
+  loop $P in $PRows begin
+    $NewP = create Address.Province (ProvinceCode = trim($P/ProvinceCode), Province = trim($P/ProvinceTH), ProvinceEN = trim($P/ProvinceEN), IsActive = true);
+    add $NewP to $Provinces;
+  end loop;
+  commit $Provinces;
+
+  -- 3. Districts
+  retrieve $DRows from Address.ImportDistrictRow
+    where Active = 'ใช่';
+  $Districts = create list of Address.District;
+  loop $D in $DRows begin
+    $DP = find $Provinces by ProvinceCode = trim($D/ProvinceCode);
+    if $DP != empty then
+      $NewD = create Address.District (DistrictCode = trim($D/DistrictCode), District = trim($D/DistrictTH), DistrictEN = trim($D/DistrictEN), IsActive = true, Address.District_Province = $DP);
+      add $NewD to $Districts;
+    end if;
+  end loop;
+  commit $Districts;
+
+  -- 4. Sub-districts
+  retrieve $SRows from Address.ImportSubDistrictRow
+    where Active = 'ใช่';
+  $Subs = create list of Address.SubDistrict;
+  loop $S in $SRows begin
+    $SD = find $Districts by DistrictCode = trim($S/DistrictCode);
+    if $SD != empty then
+      retrieve $SP from $SD/Address.District_Province;
+      $NewS = create Address.SubDistrict (SubDistrictCode = trim($S/SubDistrictCode), SubDistrict = trim($S/SubDistrictTH), SubDistrictEN = trim($S/SubDistrictEN), IsActive = true, Address.SubDistrict_District = $SD, Address.SubDistrict_Province = $SP);
+      add $NewS to $Subs;
+    end if;
+  end loop;
+  commit $Subs;
+
+  -- 5. Postcodes (only rows the check marked as ready)
+  retrieve $ZRows from Address.ImportPostcodeRow
+    where Issue = empty and SubDistrictCode != empty;
+  $Postcodes = create list of Address.Postcode;
+  loop $Z in $ZRows begin
+    $ZS = find $Subs by SubDistrictCode = $Z/SubDistrictCode;
+    if $ZS != empty then
+      retrieve $ZD from $ZS/Address.SubDistrict_District;
+      retrieve $ZP from $ZS/Address.SubDistrict_Province;
+      $NewZ = create Address.Postcode (Postcode = trim($Z/Postcode), Remark = $Z/Remark, IsActive = $Z/Active = 'Yes' or $Z/Active = 'ใช่', Address.Postcode_SubDistrict = $ZS, Address.Postcode_District = $ZD, Address.Postcode_Province = $ZP);
+      add $NewZ to $Postcodes;
+    end if;
+  end loop;
+  commit $Postcodes;
+
+  -- 6. Staging rows are no longer needed (the issue list stays for the report)
+  retrieve $P0 from Address.ImportProvinceRow;
+  delete $P0;
+  retrieve $D0 from Address.ImportDistrictRow;
+  delete $D0;
+  retrieve $S0 from Address.ImportSubDistrictRow;
+  delete $S0;
+  retrieve $Z0 from Address.ImportPostcodeRow;
+  delete $Z0;
+
+  $CP = count $Provinces;
+  $CD = count $Districts;
+  $CS = count $Subs;
+  $CZ = count $Postcodes;
+  log info node 'AddressImport' 'Imported {1} provinces, {2} districts, {3} sub-districts, {4} postcodes' with ({1} = toString($CP), {2} = toString($CD), {3} = toString($CS), {4} = toString($CZ));
+  change $Wizard (Step = 3, IsChecked = false, ImportedProvince = $CP, ImportedDistrict = $CD, ImportedSubDistrict = $CS, ImportedPostcode = $CZ, Message = 'Import finished.');
+end;
+
+/** Go back one step. */
+create or modify microflow "Address"."ACT_ImportWizard_Back" (
+  $Wizard: Address.ImportWizard
+)
+folder 'Microflow/ImportWizard'
+begin
+  change $Wizard (Step = if $Wizard/Step > 1 then $Wizard/Step - 1 else 1, Message = empty);
+end;
+
+/** Go to step 2 when the templates are ready. */
+create or modify microflow "Address"."ACT_ImportWizard_Next" (
+  $Wizard: Address.ImportWizard
+)
+folder 'Microflow/ImportWizard'
+begin
+  if $Wizard/TemplatesReady then
+    change $Wizard (Step = 2, Message = empty);
+  else
+    change $Wizard (Message = 'Create the Excel templates first.');
+  end if;
+end;

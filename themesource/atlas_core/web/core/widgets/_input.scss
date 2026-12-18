@@ -38,11 +38,14 @@
         }
     }
 
-    .form-control:not([readonly]):focus {
-        border-color: $form-input-border-focus-color;
-        outline: 0;
-        background-color: $form-input-bg-focus;
-        box-shadow: none;
+    .form-control:not([readonly]) {
+        &:focus,
+        &:focus-within {
+            border-color: $form-input-border-focus-color;
+            outline: 0;
+            background-color: $form-input-bg-focus;
+            box-shadow: none;
+        }
     }
 
     .form-control[disabled],
@@ -118,6 +121,10 @@
         flex-basis: auto;
     }
 
+    .mx-textarea textarea.form-control {
+        min-height: var(--suggested-height);
+    }
+
     .mx-compound-control {
         display: flex;
         flex: 1;
@@ -171,7 +178,6 @@
         .control-label {
             overflow: hidden;
             margin-bottom: 4px;
-            text-align: left;
             text-overflow: ellipsis;
             color: $form-label-color;
             font-size: $form-label-size;
@@ -184,6 +190,41 @@
 
         &.no-columns:not(.label-after) {
             flex-direction: column;
+        }
+    }
+
+    .page-form-vertical {
+        @extend .form-vertical !optional;
+        .form-group:not(.label-after) {
+            flex-direction: column;
+        }
+    }
+
+    .page-form-horizontal {
+        @extend .form-horizontal !optional;
+        @media not screen and (max-width: $screen-sm-max) {
+            .form-group.no-columns:not(.label-after) {
+                // overwrite default no-columns behavior when
+                // page form orientation is set to horizontal
+                flex-direction: row;
+            }
+        }
+
+        $label-breakpoints: sm, md, lg, xl;
+        @each $bp in $label-breakpoints {
+            &:not([class*="form-label-width-"]) {
+                // default label width 3 if none specified
+                .form-group > label {
+                    @extend .col-#{$bp}-3;
+                }
+            }
+            @for $i from 1 through 11 {
+                &.form-label-width-#{$i} {
+                    .form-group > label {
+                        @extend .col-#{$bp}-#{$i};
+                    }
+                }
+            }
         }
     }
 
@@ -205,7 +246,13 @@
 
     // Targets only webkit iOS devices
     .dj_webkit.dj_ios .form-control {
-        transform: translateZ(0);
+        transform: translate3d(0,0,0);
+        -webkit-transform: translate3d(0,0,0);
+
+         &.widget-dropdown-filter{
+            transform: inherit;
+            -webkit-transform: inherit;
+        }
     }
 
     @media only screen and (min-width: $screen-md) {

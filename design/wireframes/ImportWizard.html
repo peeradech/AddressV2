@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Wireframe — Address.ImportWizard</title>
+<style>
+body{font:14px system-ui;margin:24px;color:#222} main{max-width:960px}
+.card{border:1px solid #ccc;border-radius:6px;padding:16px;margin-bottom:24px}
+.steps{display:flex;gap:16px;margin-bottom:24px}.steps div{flex:1;padding:8px;border-bottom:3px solid #ccc}
+.steps .on{border-color:#264ae5;font-weight:600}.wf-note{color:#a05;font-size:12px}
+button{padding:6px 14px;margin-right:8px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:4px}
+</style></head><body>
+<p class="wf-note">Origin: button "Import address data" on Address.MasterData_Overview → microflow ACT_ImportWizard_Open → this page (Layout Atlas_Default, parameter $Wizard: Address.ImportWizard, non-persistent). Only the current step's card is visible (Wizard/Step).</p>
+<main>
+<h1>Import address data</h1>
+<p>Load provinces, districts, sub-districts and postcodes from the Excel file in two steps.</p>
+<div class="steps"><div class="on" data-bind="Step = 1">① Excel template</div><div data-bind="Step = 2">② Import data</div><div data-bind="Step = 3">③ Done</div></div>
+<p class="wf-note">Message (alert) — visible when Message != empty</p>
+
+<section class="card" data-bind="Step = 1">
+<h3>Step 1 · Create the Excel templates</h3>
+<p>Creates the 4 ExcelImporter templates (Province, District, Sub district, Postcode) that read the file.</p>
+<p data-bind="TemplatesReady">Status: Templates ready ✓ / Not created yet</p>
+<button>Create templates</button><button data-bind="TemplatesReady">Next →</button>
+</section>
+
+<section class="card" data-bind="Step = 2">
+<h3>Step 2 · Import data</h3>
+<p>File: address/data/address.xls. <span data-bind="ExistingInfo">Existing data (N provinces …) will be deleted and replaced.</span></p>
+<button>← Back</button><button>Check file</button>
+<div data-bind="IsChecked">
+<h4>Check result</h4>
+<p>Rows in file: RowsProvince · RowsDistrict · RowsSubDistrict · RowsPostcode</p>
+<p>Ready: ReadyProvince · ReadyDistrict · ReadySubDistrict · ReadyPostcode</p>
+<p>Skipped: SkippedTest · SkippedMismatch · SkippedDuplicate · SkippedBlank</p>
+<table><tr><th>Sheet</th><th>Reason</th><th>Detail</th></tr><tr><td>Postcode</td><td>…do not match</td><td>สระบุรี / มโนรมย์ / วัดโคก / 17170</td></tr></table>
+<p class="wf-note">Data grid 2 over Address.ImportIssue; empty state "No problems found".</p>
+<button>Import data (replace all)</button>
+</div>
+</section>
+
+<section class="card" data-bind="Step = 3">
+<h3>Done</h3>
+<p>Imported: ImportedProvince provinces · ImportedDistrict districts · ImportedSubDistrict sub-districts · ImportedPostcode postcodes</p>
+<button>Finish</button>
+</section>
+</main></body></html>

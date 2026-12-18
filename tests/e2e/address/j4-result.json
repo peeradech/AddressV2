@@ -1,0 +1,171 @@
+[
+ {
+  "id": "J4.0 empty before import",
+  "ok": true,
+  "detail": {
+   "Province": 0,
+   "District": 0,
+   "SubDistrict": 0,
+   "Postcode": 0
+  }
+ },
+ {
+  "id": "J4.run1.1 wizard opens at step 1",
+  "ok": true,
+  "detail": {
+   "startStep": 1
+  }
+ },
+ {
+  "id": "J4.run1.2 templates created",
+  "ok": true,
+  "detail": {
+   "msg": "The 4 Excel templates are ready.",
+   "secs": 4
+  }
+ },
+ {
+  "id": "J4.run1.3 on step 2",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "id": "J4.run1.4 check: rows in file",
+  "ok": true,
+  "detail": {
+   "rows": "Rows in file: 78 provinces · 929 districts · 7437 sub-districts · 7669 postcodes",
+   "secs": 41
+  }
+ },
+ {
+  "id": "J4.run1.5 check: ready counts",
+  "ok": true,
+  "detail": {
+   "ready": "Ready to import: 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes"
+  }
+ },
+ {
+  "id": "J4.run1.6 check: skipped counts",
+  "ok": true,
+  "detail": {
+   "skipped": "Skipped: 3 inactive/test · 106 not matching · 24 duplicate · 5 without postcode"
+  }
+ },
+ {
+  "id": "J4.run1.7 issue grid shows rows",
+  "ok": true,
+  "detail": {
+   "gridRowsOnFirstPage": 21
+  }
+ },
+ {
+  "id": "J4.run1.8 import asks for confirmation",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "id": "J4.run1.9 import result",
+  "ok": true,
+  "detail": {
+   "imported": "Imported 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes.",
+   "msg": "Import finished.",
+   "secs": 19
+  }
+ },
+ {
+  "id": "J4.run1.10 no error dialog",
+  "ok": true,
+  "detail": {
+   "err": null
+  }
+ },
+ {
+  "id": "J4.run1.11 overview grids show the imported data",
+  "ok": true,
+  "detail": {
+   "Province": 77,
+   "District": 928,
+   "SubDistrict": 7436,
+   "Postcode": 7534
+  }
+ },
+ {
+  "id": "J4.run2.1 wizard opens at step 2",
+  "ok": true,
+  "detail": {
+   "startStep": 2
+  }
+ },
+ {
+  "id": "J4.run2.3 on step 2",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "id": "J4.run2.3b warns that existing data is replaced",
+  "ok": true,
+  "detail": {
+   "text": "The database has 77 provinces and 7534 postcodes now. Importing deletes them and loads the file instead."
+  }
+ },
+ {
+  "id": "J4.run2.4 check: rows in file",
+  "ok": true,
+  "detail": {
+   "rows": "Rows in file: 78 provinces · 929 districts · 7437 sub-districts · 7669 postcodes",
+   "secs": 30
+  }
+ },
+ {
+  "id": "J4.run2.5 check: ready counts",
+  "ok": true,
+  "detail": {
+   "ready": "Ready to import: 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes"
+  }
+ },
+ {
+  "id": "J4.run2.6 check: skipped counts",
+  "ok": true,
+  "detail": {
+   "skipped": "Skipped: 3 inactive/test · 106 not matching · 24 duplicate · 5 without postcode"
+  }
+ },
+ {
+  "id": "J4.run2.7 issue grid shows rows",
+  "ok": true,
+  "detail": {
+   "gridRowsOnFirstPage": 21
+  }
+ },
+ {
+  "id": "J4.run2.8 import asks for confirmation",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "id": "J4.run2.9 import result",
+  "ok": true,
+  "detail": {
+   "imported": "Imported 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes.",
+   "msg": "Import finished.",
+   "secs": 9
+  }
+ },
+ {
+  "id": "J4.run2.10 no error dialog",
+  "ok": true,
+  "detail": {
+   "err": null
+  }
+ },
+ {
+  "id": "J4.run2.11 overview grids show the imported data",
+  "ok": true,
+  "detail": {
+   "Province": 77,
+   "District": 928,
+   "SubDistrict": 7436,
+   "Postcode": 7534
+  }
+ }
+]

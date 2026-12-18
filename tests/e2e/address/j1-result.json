@@ -1,0 +1,63 @@
+[
+ {
+  "id": "J1.0 empty before init",
+  "ok": true,
+  "detail": {
+   "Province": 0,
+   "District": 0,
+   "SubDistrict": 0,
+   "Postcode": 0
+  }
+ },
+ {
+  "id": "J1.1 Step 1 success message",
+  "ok": true,
+  "detail": {
+   "msg": "Initialization excel template was success.",
+   "secs": 3
+  }
+ },
+ {
+  "id": "J1.2 Step 2 no error dialog",
+  "ok": true,
+  "detail": {
+   "msg": null,
+   "secs": 16
+  }
+ },
+ {
+  "id": "J1.3 data loaded (all 4 grids > 0)",
+  "ok": true,
+  "detail": {
+   "Province": 77,
+   "District": 928,
+   "SubDistrict": 7521,
+   "Postcode": 7521
+  }
+ },
+ {
+  "id": "J1.4 second Step 2 is refused with \"Already to import address.\"",
+  "ok": true,
+  "detail": {
+   "msg": "Already to import address."
+  }
+ },
+ {
+  "id": "J1.5 second Step 2 does not change counts",
+  "ok": true,
+  "detail": {
+   "before": {
+    "Province": 77,
+    "District": 928,
+    "SubDistrict": 7521,
+    "Postcode": 7521
+   },
+   "after": {
+    "Province": 77,
+    "District": 928,
+    "SubDistrict": 7521,
+    "Postcode": 7521
+   }
+  }
+ }
+]

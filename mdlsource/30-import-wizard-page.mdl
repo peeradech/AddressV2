@@ -1,0 +1,128 @@
+mdl 1;
+-- Import wizard page (design/wireframes/ImportWizard.html), its open/finish flows,
+-- and the single "Import address data" button on the overview page.
+
+/** Leave the wizard and show the refreshed overview. */
+create or modify microflow "Address"."ACT_ImportWizard_Finish" ()
+folder 'Microflow/ImportWizard'
+begin
+  show page Address.MasterData_Overview();
+end;
+
+/** Import address data — a 3-step wizard: Excel template, import data, done. */
+create or modify page "Address"."ImportWizard" folder 'Pages/Import' (
+  Title: 'Import address data',
+  Layout: Atlas_Core.Atlas_Default,
+  Params: ( $Wizard: Address.ImportWizard )
+) {
+  container cHeader (Class: 'pageheader') {
+    dynamictext tTitle (Content: 'Import address data', RenderMode: H1)
+    dynamictext tSubtitle (RenderMode: Paragraph, Content: 'Load provinces, districts, sub-districts and postcodes from the Excel file in two steps.', Class: 'text-muted')
+  }
+  dataview dvWizard (DataSource: $Wizard) {
+    layoutgrid lgSteps (Class: 'spacing-outer-bottom-large') {
+      row {
+        column (DesktopWidth: 4, TabletWidth: 4, PhoneWidth: 12) {
+          dynamictext tStep1 (Content: '① Excel template', DynamicClasses: if $currentObject/Step = 1 then 'text-primary text-bold' else if $currentObject/Step > 1 then 'text-success' else 'text-muted')
+        }
+        column (DesktopWidth: 4, TabletWidth: 4, PhoneWidth: 12) {
+          dynamictext tStep2 (Content: '② Import data', DynamicClasses: if $currentObject/Step = 2 then 'text-primary text-bold' else if $currentObject/Step > 2 then 'text-success' else 'text-muted')
+        }
+        column (DesktopWidth: 4, TabletWidth: 4, PhoneWidth: 12) {
+          dynamictext tStep3 (Content: '③ Done', DynamicClasses: if $currentObject/Step = 3 then 'text-success text-bold' else 'text-muted')
+        }
+      }
+    }
+
+    container cMessage (Class: 'alert alert-info spacing-outer-bottom-medium', Visible: $currentObject/Message != empty and $currentObject/Message != '') {
+      dynamictext tMessage (Content: '{1}', ContentParams: ({1} = Message))
+    }
+
+    container cStep1 (Class: 'card spacing-outer-bottom-large', Visible: $currentObject/Step = 1) {
+      dynamictext tStep1Head (Content: 'Step 1 · Create the Excel templates', RenderMode: H3)
+      dynamictext tStep1Text (RenderMode: Paragraph, Content: 'Creates the 4 templates that read the file: Province, District, Sub district and Postcode. Running it again rebuilds them.')
+      dynamictext tStep1Ready (Content: 'Templates ready ✓', Class: 'text-success spacing-outer-top-medium', Visible: $currentObject/TemplatesReady)
+      dynamictext tStep1NotReady (Content: 'Templates not created yet', Class: 'text-muted spacing-outer-top-medium', Visible: not($currentObject/TemplatesReady))
+      container cStep1Actions (Class: 'spacing-outer-top-medium') {
+        actionbutton btnCreateTemplates (Caption: 'Create templates', Action: call microflow Address.ACT_ImportWizard_CreateTemplates(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Creating Excel templates...'), ButtonStyle: Primary)
+        actionbutton btnNext (Caption: 'Next →', Action: call microflow Address.ACT_ImportWizard_Next(Wizard = $currentObject), ButtonStyle: Default, Visible: $currentObject/TemplatesReady)
+      }
+    }
+
+    container cStep2 (Class: 'card spacing-outer-bottom-large', Visible: $currentObject/Step = 2) {
+      dynamictext tStep2Head (Content: 'Step 2 · Import data', RenderMode: H3)
+      dynamictext tStep2File (RenderMode: Paragraph, Content: 'File: {1}', ContentParams: ({1} = FileName))
+      dynamictext tStep2Existing (RenderMode: Paragraph, Content: '{1}', ContentParams: ({1} = ExistingInfo), Class: 'text-warning', Visible: $currentObject/ExistingInfo != empty and $currentObject/ExistingInfo != '')
+      container cStep2Actions (Class: 'spacing-outer-top-medium spacing-outer-bottom-medium') {
+        actionbutton btnBack (Caption: '← Back', Action: call microflow Address.ACT_ImportWizard_Back(Wizard = $currentObject), ButtonStyle: Default)
+        actionbutton btnCheck (Caption: 'Check file', Action: call microflow Address.ACT_ImportWizard_Check(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Reading and checking the Excel file...', Asynchronous: true), ButtonStyle: Primary)
+      }
+      container cCheckResult (Visible: $currentObject/IsChecked) {
+        dynamictext tResultHead (Content: 'Check result', RenderMode: H4)
+        dynamictext tRows (RenderMode: Paragraph, Content: 'Rows in file: {1} provinces · {2} districts · {3} sub-districts · {4} postcodes', ContentParams: ({1} = RowsProvince, {2} = RowsDistrict, {3} = RowsSubDistrict, {4} = RowsPostcode))
+        dynamictext tReady (RenderMode: Paragraph, Content: 'Ready to import: {1} provinces · {2} districts · {3} sub-districts · {4} postcodes', ContentParams: ({1} = ReadyProvince, {2} = ReadyDistrict, {3} = ReadySubDistrict, {4} = ReadyPostcode), Class: 'text-success')
+        dynamictext tSkipped (RenderMode: Paragraph, Content: 'Skipped: {1} inactive/test · {2} not matching · {3} duplicate · {4} without postcode', ContentParams: ({1} = SkippedTest, {2} = SkippedMismatch, {3} = SkippedDuplicate, {4} = SkippedBlank), Class: 'text-warning spacing-outer-bottom-medium')
+        datagrid dgIssues (DataSource: DATABASE Address.ImportIssue SORT BY Sheet ASC, Reason ASC) {
+          column (Attribute: Sheet, Caption: 'Sheet')
+          column (Attribute: Reason, Caption: 'Reason')
+          column (Attribute: Detail, Caption: 'Row')
+        }
+        container cImportActions (Class: 'spacing-outer-top-medium') {
+          actionbutton btnImport (Caption: 'Import data (replace all)', Action: call microflow Address.ACT_ImportWizard_Import(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Importing address data...', Asynchronous: true, Confirmation: 'All existing provinces, districts, sub-districts and postcodes will be deleted and replaced by the checked rows. Continue?', ProceedCaption: 'Import', CancelCaption: 'Cancel'), ButtonStyle: Primary)
+        }
+      }
+    }
+
+    container cStep3 (Class: 'card spacing-outer-bottom-large', Visible: $currentObject/Step = 3) {
+      dynamictext tStep3Head (Content: 'Done ✓', RenderMode: H3)
+      dynamictext tImported (RenderMode: Paragraph, Content: 'Imported {1} provinces · {2} districts · {3} sub-districts · {4} postcodes.', ContentParams: ({1} = ImportedProvince, {2} = ImportedDistrict, {3} = ImportedSubDistrict, {4} = ImportedPostcode))
+      container cStep3Actions (Class: 'spacing-outer-top-medium') {
+        actionbutton btnFinish (Caption: 'Finish', Action: call microflow Address.ACT_ImportWizard_Finish(), ButtonStyle: Primary)
+      }
+    }
+  }
+};
+
+/** Open the wizard at the right step: step 2 when the templates already exist. */
+create or modify microflow "Address"."ACT_ImportWizard_Open" ()
+folder 'Microflow/ImportWizard'
+begin
+  retrieve $Templates from ExcelImporter.Template
+    where starts-with(Title, 'Address - ');
+  $TemplateCount = count $Templates;
+  retrieve $Provinces from Address.Province;
+  $NP = count $Provinces;
+  retrieve $Postcodes from Address.Postcode;
+  $NZ = count $Postcodes;
+  $Wizard = create Address.ImportWizard (
+    TemplatesReady = $TemplateCount = 4,
+    Step = if $TemplateCount = 4 then 2 else 1,
+    FileName = @Address.FileDataLocation,
+    ExistingInfo = if $NP = 0 then empty
+      else 'The database has ' + toString($NP) + ' provinces and ' + toString($NZ) + ' postcodes now. Importing deletes them and loads the file instead.'
+  );
+  show page Address.ImportWizard(Wizard = $Wizard);
+end;
+
+
+/** Replaces the two old "Step 1 / Step 2" buttons with one entry point to the wizard. */
+create or modify snippet "Address"."SNP_Initiate_Button" folder '__USE_ME' {
+  container container2 (DesignProperties: ('Align self': 'Right')) {
+    actionbutton btnImportWizard (
+      Caption: 'Import address data',
+      Action: call microflow Address.ACT_ImportWizard_Open,
+      ButtonStyle: Primary
+    )
+  }
+};
+
+grant view on page Address.ImportWizard to Address.Administrator;
+grant execute on microflow Address.ACT_ImportWizard_Open to Address.Administrator;
+grant execute on microflow Address.ACT_ImportWizard_Finish to Address.Administrator;
+grant execute on microflow Address.ACT_ImportWizard_CreateTemplates to Address.Administrator;
+grant execute on microflow Address.ACT_ImportWizard_Next to Address.Administrator;
+grant execute on microflow Address.ACT_ImportWizard_Back to Address.Administrator;
+grant execute on microflow Address.ACT_ImportWizard_Check to Address.Administrator;
+grant execute on microflow Address.ACT_ImportWizard_Import to Address.Administrator;
+
+-- The old import microflows (Act_AddressTemplate_Import, Act_Template_Import, INIT_*_Template) were dropped on 2026-12-18; the wizard replaces them.
