@@ -5,10 +5,10 @@ const L = require('./lib');
 const out = [];
 const check = (id, ok, detail) => { out.push({ id, ok, detail }); console.log(JSON.stringify({ id, ok, detail })); };
 const EXPECT = {
-  rows: 'Rows in file: 78 provinces · 929 districts · 7437 sub-districts · 7669 postcodes',
-  ready: 'Ready to import: 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes',
+  rows: '78|929|7437|7669',
+  ready: '77|928|7436|7534',
   skipped: 'Skipped: 3 inactive/test · 106 not matching · 24 duplicate · 5 without postcode',
-  imported: 'Imported 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes.',
+  imported: '77|928|7436|7534',
 };
 const TABS = [['Province', 'tabPage2', 'grid1'], ['District', 'tabPage1', 'grid5'], ['SubDistrict', 'tabPage3', 'grid6'], ['Postcode', 'tabPage4', 'grid7']];
 async function totals(page) { const t = {}; for (const [n, tb, g] of TABS) { await L.tab(page, tb); t[n] = await L.gridTotal(page, g); } return t; }
@@ -26,6 +26,7 @@ async function runWizard(page, label, { expectStart }) {
   await L.gotoOverview(page);
   await clickAndWait(page, 'btnImportWizard', 1000);
   await page.waitForSelector('.mx-name-dvWizard', { timeout: 30000 });
+  check(`J4.${label}.0a wizard opens as a popup`, await page.isVisible('.modal-dialog .mx-name-dvWizard, .mx-window .mx-name-dvWizard'), {});
   const startStep = (await visible(page, 'cStep1')) ? 1 : (await visible(page, 'cStep2')) ? 2 : 0;
   check(`J4.${label}.1 wizard opens at step ${expectStart}`, startStep === expectStart, { startStep });
   await page.screenshot({ path: `${shotsPrefix}-open-1280.png`, fullPage: true });
@@ -45,7 +46,11 @@ async function runWizard(page, label, { expectStart }) {
   await clickAndWait(page, 'btnCheck', 1500);
   await page.waitForSelector('.mx-name-cCheckResult', { state: 'visible', timeout: 300000 }).catch(() => {});
   const secsCheck = Math.round((Date.now() - s) / 1000);
-  const rows = await txt(page, 'tRows'), ready = await txt(page, 'tReady'), skipped = await txt(page, 'tSkipped');
+  const ready = (await Promise.all(['tTilePNum', 'tTileDNum', 'tTileSNum', 'tTileZNum'].map(n => txt(page, n)))).join('|');
+  const rows = (await Promise.all(['tTilePLbl', 'tTileDLbl', 'tTileSLbl', 'tTileZLbl'].map(n => txt(page, n)))).map(t => (t.match(/(\d+) in file/) || [])[1]).join('|');
+  const skipped = await txt(page, 'tSkipped');
+  const activeStep = await page.textContent('.mx-name-cWizardSteps .wizard-step-active .wizard-step-text').catch(() => null);
+  check(`J4.${label}.4a step bar highlights Import data`, (activeStep || '').trim() === 'Import data', { activeStep });
   check(`J4.${label}.4 check: rows in file`, rows === EXPECT.rows, { rows, secs: secsCheck });
   check(`J4.${label}.5 check: ready counts`, ready === EXPECT.ready, { ready });
   check(`J4.${label}.6 check: skipped counts`, skipped === EXPECT.skipped, { skipped });
@@ -61,9 +66,11 @@ async function runWizard(page, label, { expectStart }) {
   if (confirm) await confirm.click();
   await page.waitForSelector('.mx-name-cStep3', { state: 'visible', timeout: 600000 }).catch(() => {});
   await L.settle(page, 800);
-  const imported = await txt(page, 'tImported');
-  check(`J4.${label}.9 import result`, imported === EXPECT.imported, { imported, msg: await txt(page, 'tMessage'), secs: Math.round((Date.now() - s) / 1000) });
-  const err = await L.dialogText(page);
+  const imported = (await Promise.all(['tDonePNum', 'tDoneDNum', 'tDoneSNum', 'tDoneZNum'].map(n => txt(page, n)))).join('|');
+  const visited = await page.$$eval('.mx-name-cWizardSteps .wizard-step-visited', e => e.length).catch(() => -1);
+  check(`J4.${label}.9a step bar: 2 visited steps on Done`, visited === 2, { visited });
+  check(`J4.${label}.9 import result`, imported === EXPECT.imported, { imported, secs: Math.round((Date.now() - s) / 1000) });
+  const err = await page.textContent('.mx-dialog-error .mx-dialog-body, .modal-dialog.mx-dialog-error .modal-body', { timeout: 1000 }).catch(() => null);
   check(`J4.${label}.10 no error dialog`, err === null, { err });
   await page.screenshot({ path: `${shotsPrefix}-done-1280.png`, fullPage: true });
   await L.closeDialog(page);

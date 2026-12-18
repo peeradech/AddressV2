@@ -10,6 +10,11 @@
   }
  },
  {
+  "id": "J4.run1.0a wizard opens as a popup",
+  "ok": true,
+  "detail": {}
+ },
+ {
   "id": "J4.run1.1 wizard opens at step 1",
   "ok": true,
   "detail": {
@@ -21,7 +26,7 @@
   "ok": true,
   "detail": {
    "msg": "The 4 Excel templates are ready.",
-   "secs": 4
+   "secs": 3
   }
  },
  {
@@ -30,18 +35,25 @@
   "detail": {}
  },
  {
+  "id": "J4.run1.4a step bar highlights Import data",
+  "ok": true,
+  "detail": {
+   "activeStep": "Import data"
+  }
+ },
+ {
   "id": "J4.run1.4 check: rows in file",
   "ok": true,
   "detail": {
-   "rows": "Rows in file: 78 provinces · 929 districts · 7437 sub-districts · 7669 postcodes",
-   "secs": 41
+   "rows": "78|929|7437|7669",
+   "secs": 30
   }
  },
  {
   "id": "J4.run1.5 check: ready counts",
   "ok": true,
   "detail": {
-   "ready": "Ready to import: 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes"
+   "ready": "77|928|7436|7534"
   }
  },
  {
@@ -64,12 +76,18 @@
   "detail": {}
  },
  {
+  "id": "J4.run1.9a step bar: 2 visited steps on Done",
+  "ok": true,
+  "detail": {
+   "visited": 2
+  }
+ },
+ {
   "id": "J4.run1.9 import result",
   "ok": true,
   "detail": {
-   "imported": "Imported 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes.",
-   "msg": "Import finished.",
-   "secs": 19
+   "imported": "77|928|7436|7534",
+   "secs": 12
   }
  },
  {
@@ -88,6 +106,11 @@
    "SubDistrict": 7436,
    "Postcode": 7534
   }
+ },
+ {
+  "id": "J4.run2.0a wizard opens as a popup",
+  "ok": true,
+  "detail": {}
  },
  {
   "id": "J4.run2.1 wizard opens at step 2",
@@ -109,18 +132,25 @@
   }
  },
  {
+  "id": "J4.run2.4a step bar highlights Import data",
+  "ok": true,
+  "detail": {
+   "activeStep": "Import data"
+  }
+ },
+ {
   "id": "J4.run2.4 check: rows in file",
   "ok": true,
   "detail": {
-   "rows": "Rows in file: 78 provinces · 929 districts · 7437 sub-districts · 7669 postcodes",
-   "secs": 30
+   "rows": "78|929|7437|7669",
+   "secs": 25
   }
  },
  {
   "id": "J4.run2.5 check: ready counts",
   "ok": true,
   "detail": {
-   "ready": "Ready to import: 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes"
+   "ready": "77|928|7436|7534"
   }
  },
  {
@@ -143,12 +173,18 @@
   "detail": {}
  },
  {
+  "id": "J4.run2.9a step bar: 2 visited steps on Done",
+  "ok": true,
+  "detail": {
+   "visited": 2
+  }
+ },
+ {
   "id": "J4.run2.9 import result",
   "ok": true,
   "detail": {
-   "imported": "Imported 77 provinces · 928 districts · 7436 sub-districts · 7534 postcodes.",
-   "msg": "Import finished.",
-   "secs": 9
+   "imported": "77|928|7436|7534",
+   "secs": 6
   }
  },
  {

@@ -8,7 +8,7 @@ body{font:14px system-ui;margin:24px;color:#222} main{max-width:960px}
 button{padding:6px 14px;margin-right:8px}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:4px}
 </style></head><body>
-<p class="wf-note">Origin: button "Import address data" on Address.MasterData_Overview → microflow ACT_ImportWizard_Open → this page (Layout Atlas_Default, parameter $Wizard: Address.ImportWizard, non-persistent). Only the current step's card is visible (Wizard/Step).</p>
+<p class="wf-note">Origin: button "Import address data" on Address.MasterData_Overview → microflow ACT_ImportWizard_Open → this page (Layout Atlas_Core.PopupLayout (880×760), step bar = Atlas_Web_Content.Wizard_Circle, parameter $Wizard: Address.ImportWizard, non-persistent). Only the current step's card is visible (Wizard/Step).</p>
 <main>
 <h1>Import address data</h1>
 <p>Load provinces, districts, sub-districts and postcodes from the Excel file in two steps.</p>
@@ -29,7 +29,7 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:4p
 <div data-bind="IsChecked">
 <h4>Check result</h4>
 <p>Rows in file: RowsProvince · RowsDistrict · RowsSubDistrict · RowsPostcode</p>
-<p>Ready: ReadyProvince · ReadyDistrict · ReadySubDistrict · ReadyPostcode</p>
+<p>Tiles (card): ReadyProvince / ReadyDistrict / ReadySubDistrict / ReadyPostcode, each with "N in file"</p>
 <p>Skipped: SkippedTest · SkippedMismatch · SkippedDuplicate · SkippedBlank</p>
 <table><tr><th>Sheet</th><th>Reason</th><th>Detail</th></tr><tr><td>Postcode</td><td>…do not match</td><td>สระบุรี / มโนรมย์ / วัดโคก / 17170</td></tr></table>
 <p class="wf-note">Data grid 2 over Address.ImportIssue; empty state "No problems found".</p>

@@ -1,83 +1,150 @@
 mdl 1;
--- Import wizard page (design/wireframes/ImportWizard.html), its open/finish flows,
+-- Import wizard popup page (design/wireframes/ImportWizard.html), its open/finish flows,
 -- and the single "Import address data" button on the overview page.
 
-/** Leave the wizard and show the refreshed overview. */
+/** Close the wizard popup and reopen the overview so its grids show the new data. */
 create or modify microflow "Address"."ACT_ImportWizard_Finish" ()
 folder 'Microflow/ImportWizard'
 begin
+  close page;
   show page Address.MasterData_Overview();
 end;
 
-/** Import address data — a 3-step wizard: Excel template, import data, done. */
+/** Import address data — popup wizard (Atlas Wizard_Circle building block): Excel template, import data, done. */
 create or modify page "Address"."ImportWizard" folder 'Pages/Import' (
   Title: 'Import address data',
-  Layout: Atlas_Core.Atlas_Default,
+  Layout: Atlas_Core.PopupLayout,
+  PopupWidth: 880,
+  PopupHeight: 760,
+  PopupResizable: true,
   Params: ( $Wizard: Address.ImportWizard )
 ) {
-  container cHeader (Class: 'pageheader') {
-    dynamictext tTitle (Content: 'Import address data', RenderMode: H1)
-    dynamictext tSubtitle (RenderMode: Paragraph, Content: 'Load provinces, districts, sub-districts and postcodes from the Excel file in two steps.', Class: 'text-muted')
-  }
   dataview dvWizard (DataSource: $Wizard) {
-    layoutgrid lgSteps (Class: 'spacing-outer-bottom-large') {
-      row {
-        column (DesktopWidth: 4, TabletWidth: 4, PhoneWidth: 12) {
-          dynamictext tStep1 (Content: '① Excel template', DynamicClasses: if $currentObject/Step = 1 then 'text-primary text-bold' else if $currentObject/Step > 1 then 'text-success' else 'text-muted')
-        }
-        column (DesktopWidth: 4, TabletWidth: 4, PhoneWidth: 12) {
-          dynamictext tStep2 (Content: '② Import data', DynamicClasses: if $currentObject/Step = 2 then 'text-primary text-bold' else if $currentObject/Step > 2 then 'text-success' else 'text-muted')
-        }
-        column (DesktopWidth: 4, TabletWidth: 4, PhoneWidth: 12) {
-          dynamictext tStep3 (Content: '③ Done', DynamicClasses: if $currentObject/Step = 3 then 'text-success text-bold' else 'text-muted')
-        }
+    -- Step bar: Atlas_Web_Content.Wizard_Circle, steps follow ImportWizard/Step (display only)
+    container cWizardSteps (Class: 'wizard wizard-circle spacing-inner-top-medium', DesignProperties: ('Spacing': ('margin-bottom': 'L'))) {
+      container cWStep1 (Class: 'wizard-step', DynamicClasses: if $currentObject/Step = 1 then 'wizard-step-active' else 'wizard-step-visited') {
+        dynamictext tWNum1 (Content: '1', Class: 'wizard-step-number')
+        dynamictext tWText1 (Content: 'Excel template', Class: 'wizard-step-text', DesignProperties: ('Spacing': ('margin-top': 'M')))
+      }
+      container cWStep2 (Class: 'wizard-step', DynamicClasses: if $currentObject/Step = 2 then 'wizard-step-active' else if $currentObject/Step > 2 then 'wizard-step-visited' else '') {
+        dynamictext tWNum2 (Content: '2', Class: 'wizard-step-number')
+        dynamictext tWText2 (Content: 'Import data', Class: 'wizard-step-text', DesignProperties: ('Spacing': ('margin-top': 'M')))
+      }
+      container cWStep3 (Class: 'wizard-step', DynamicClasses: if $currentObject/Step = 3 then 'wizard-step-active' else '') {
+        dynamictext tWNum3 (Content: '3', Class: 'wizard-step-number')
+        dynamictext tWText3 (Content: 'Done', Class: 'wizard-step-text', DesignProperties: ('Spacing': ('margin-top': 'M')))
       }
     }
 
-    container cMessage (Class: 'alert alert-info spacing-outer-bottom-medium', Visible: $currentObject/Message != empty and $currentObject/Message != '') {
-      dynamictext tMessage (Content: '{1}', ContentParams: ({1} = Message))
-    }
-
-    container cStep1 (Class: 'card spacing-outer-bottom-large', Visible: $currentObject/Step = 1) {
-      dynamictext tStep1Head (Content: 'Step 1 · Create the Excel templates', RenderMode: H3)
-      dynamictext tStep1Text (RenderMode: Paragraph, Content: 'Creates the 4 templates that read the file: Province, District, Sub district and Postcode. Running it again rebuilds them.')
-      dynamictext tStep1Ready (Content: 'Templates ready ✓', Class: 'text-success spacing-outer-top-medium', Visible: $currentObject/TemplatesReady)
-      dynamictext tStep1NotReady (Content: 'Templates not created yet', Class: 'text-muted spacing-outer-top-medium', Visible: not($currentObject/TemplatesReady))
-      container cStep1Actions (Class: 'spacing-outer-top-medium') {
-        actionbutton btnCreateTemplates (Caption: 'Create templates', Action: call microflow Address.ACT_ImportWizard_CreateTemplates(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Creating Excel templates...'), ButtonStyle: Primary)
-        actionbutton btnNext (Caption: 'Next →', Action: call microflow Address.ACT_ImportWizard_Next(Wizard = $currentObject), ButtonStyle: Default, Visible: $currentObject/TemplatesReady)
+    container cBody (Class: 'spacing-inner-left-large spacing-inner-right-large spacing-inner-bottom-large') {
+      container cMessage (Class: 'alert alert-info', Visible: $currentObject/Message != empty and $currentObject/Message != '') {
+        dynamictext tMessage (Content: '{1}', ContentParams: ({1} = Message))
       }
-    }
 
-    container cStep2 (Class: 'card spacing-outer-bottom-large', Visible: $currentObject/Step = 2) {
-      dynamictext tStep2Head (Content: 'Step 2 · Import data', RenderMode: H3)
-      dynamictext tStep2File (RenderMode: Paragraph, Content: 'File: {1}', ContentParams: ({1} = FileName))
-      dynamictext tStep2Existing (RenderMode: Paragraph, Content: '{1}', ContentParams: ({1} = ExistingInfo), Class: 'text-warning', Visible: $currentObject/ExistingInfo != empty and $currentObject/ExistingInfo != '')
-      container cStep2Actions (Class: 'spacing-outer-top-medium spacing-outer-bottom-medium') {
-        actionbutton btnBack (Caption: '← Back', Action: call microflow Address.ACT_ImportWizard_Back(Wizard = $currentObject), ButtonStyle: Default)
-        actionbutton btnCheck (Caption: 'Check file', Action: call microflow Address.ACT_ImportWizard_Check(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Reading and checking the Excel file...', Asynchronous: true), ButtonStyle: Primary)
-      }
-      container cCheckResult (Visible: $currentObject/IsChecked) {
-        dynamictext tResultHead (Content: 'Check result', RenderMode: H4)
-        dynamictext tRows (RenderMode: Paragraph, Content: 'Rows in file: {1} provinces · {2} districts · {3} sub-districts · {4} postcodes', ContentParams: ({1} = RowsProvince, {2} = RowsDistrict, {3} = RowsSubDistrict, {4} = RowsPostcode))
-        dynamictext tReady (RenderMode: Paragraph, Content: 'Ready to import: {1} provinces · {2} districts · {3} sub-districts · {4} postcodes', ContentParams: ({1} = ReadyProvince, {2} = ReadyDistrict, {3} = ReadySubDistrict, {4} = ReadyPostcode), Class: 'text-success')
-        dynamictext tSkipped (RenderMode: Paragraph, Content: 'Skipped: {1} inactive/test · {2} not matching · {3} duplicate · {4} without postcode', ContentParams: ({1} = SkippedTest, {2} = SkippedMismatch, {3} = SkippedDuplicate, {4} = SkippedBlank), Class: 'text-warning spacing-outer-bottom-medium')
-        datagrid dgIssues (DataSource: DATABASE Address.ImportIssue SORT BY Sheet ASC, Reason ASC) {
-          column (Attribute: Sheet, Caption: 'Sheet')
-          column (Attribute: Reason, Caption: 'Reason')
-          column (Attribute: Detail, Caption: 'Row')
+      -- Step 1
+      container cStep1 (Visible: $currentObject/Step = 1) {
+        dynamictext tStep1Head (Content: 'Create the Excel templates', RenderMode: H3)
+        dynamictext tStep1Text (RenderMode: Paragraph, Content: 'The import reads the Excel file with 4 templates, one per sheet: Province, District, Sub district and Postcode. Create them once; running this again rebuilds them.', Class: 'text-muted')
+        container cStep1Status (Class: 'spacing-outer-bottom-large') {
+          dynamictext tStep1Ready (RenderMode: Paragraph, Content: '✓ Templates ready', Class: 'text-success text-semibold', Visible: $currentObject/TemplatesReady)
+          dynamictext tStep1NotReady (RenderMode: Paragraph, Content: 'Templates not created yet', Class: 'text-muted', Visible: not($currentObject/TemplatesReady))
         }
-        container cImportActions (Class: 'spacing-outer-top-medium') {
-          actionbutton btnImport (Caption: 'Import data (replace all)', Action: call microflow Address.ACT_ImportWizard_Import(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Importing address data...', Asynchronous: true, Confirmation: 'All existing provinces, districts, sub-districts and postcodes will be deleted and replaced by the checked rows. Continue?', ProceedCaption: 'Import', CancelCaption: 'Cancel'), ButtonStyle: Primary)
+        container cStep1Actions (Class: 'd-flex justify-content-end') {
+          actionbutton btnNext (Caption: 'Next', Action: call microflow Address.ACT_ImportWizard_Next(Wizard = $currentObject), ButtonStyle: Default, Visible: $currentObject/TemplatesReady)
+          actionbutton btnCreateTemplates (Caption: 'Create templates', Action: call microflow Address.ACT_ImportWizard_CreateTemplates(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Creating Excel templates...'), ButtonStyle: Primary, DesignProperties: ('Spacing': ('margin-left': 'S')))
         }
       }
-    }
 
-    container cStep3 (Class: 'card spacing-outer-bottom-large', Visible: $currentObject/Step = 3) {
-      dynamictext tStep3Head (Content: 'Done ✓', RenderMode: H3)
-      dynamictext tImported (RenderMode: Paragraph, Content: 'Imported {1} provinces · {2} districts · {3} sub-districts · {4} postcodes.', ContentParams: ({1} = ImportedProvince, {2} = ImportedDistrict, {3} = ImportedSubDistrict, {4} = ImportedPostcode))
-      container cStep3Actions (Class: 'spacing-outer-top-medium') {
-        actionbutton btnFinish (Caption: 'Finish', Action: call microflow Address.ACT_ImportWizard_Finish(), ButtonStyle: Primary)
+      -- Step 2
+      container cStep2 (Visible: $currentObject/Step = 2) {
+        dynamictext tStep2Head (Content: 'Check and import the data', RenderMode: H3)
+        dynamictext tStep2File (RenderMode: Paragraph, Content: 'File: {1}', ContentParams: ({1} = FileName), Class: 'text-muted')
+        container cStep2Existing (Class: 'alert alert-warning', Visible: $currentObject/ExistingInfo != empty and $currentObject/ExistingInfo != '') {
+          dynamictext tStep2Existing (Content: '{1}', ContentParams: ({1} = ExistingInfo))
+        }
+        dynamictext tStep2Hint (RenderMode: Paragraph, Content: 'Check the file first. Nothing changes in the database until you press Import data.', Visible: not($currentObject/IsChecked))
+
+        container cCheckResult (Visible: $currentObject/IsChecked) {
+          layoutgrid lgReady (Class: 'spacing-outer-bottom-medium') {
+            row {
+              column (DesktopWidth: 3, TabletWidth: 3, PhoneWidth: 6) {
+                container cTileP (Class: 'card text-center', DesignProperties: ('Shadow': 'Small')) {
+                  dynamictext tTilePNum (Content: '{1}', ContentParams: ({1} = ReadyProvince), RenderMode: H3)
+                  dynamictext tTilePLbl (Content: 'Provinces · {1} in file', ContentParams: ({1} = RowsProvince), Class: 'text-muted')
+                }
+              }
+              column (DesktopWidth: 3, TabletWidth: 3, PhoneWidth: 6) {
+                container cTileD (Class: 'card text-center', DesignProperties: ('Shadow': 'Small')) {
+                  dynamictext tTileDNum (Content: '{1}', ContentParams: ({1} = ReadyDistrict), RenderMode: H3)
+                  dynamictext tTileDLbl (Content: 'Districts · {1} in file', ContentParams: ({1} = RowsDistrict), Class: 'text-muted')
+                }
+              }
+              column (DesktopWidth: 3, TabletWidth: 3, PhoneWidth: 6) {
+                container cTileS (Class: 'card text-center', DesignProperties: ('Shadow': 'Small')) {
+                  dynamictext tTileSNum (Content: '{1}', ContentParams: ({1} = ReadySubDistrict), RenderMode: H3)
+                  dynamictext tTileSLbl (Content: 'Sub-districts · {1} in file', ContentParams: ({1} = RowsSubDistrict), Class: 'text-muted')
+                }
+              }
+              column (DesktopWidth: 3, TabletWidth: 3, PhoneWidth: 6) {
+                container cTileZ (Class: 'card text-center', DesignProperties: ('Shadow': 'Small')) {
+                  dynamictext tTileZNum (Content: '{1}', ContentParams: ({1} = ReadyPostcode), RenderMode: H3)
+                  dynamictext tTileZLbl (Content: 'Postcodes · {1} in file', ContentParams: ({1} = RowsPostcode), Class: 'text-muted')
+                }
+              }
+            }
+          }
+          dynamictext tSkipped (RenderMode: Paragraph, Content: 'Skipped: {1} inactive/test · {2} not matching · {3} duplicate · {4} without postcode', ContentParams: ({1} = SkippedTest, {2} = SkippedMismatch, {3} = SkippedDuplicate, {4} = SkippedBlank), Class: 'text-warning text-semibold')
+          datagrid dgIssues (DataSource: DATABASE Address.ImportIssue SORT BY Sheet ASC, Reason ASC) {
+            column (Attribute: Sheet, Caption: 'Sheet')
+            column (Attribute: Reason, Caption: 'Reason')
+            column (Attribute: Detail, Caption: 'Row')
+          }
+        }
+
+        container cStep2Actions (Class: 'd-flex justify-content-between', DesignProperties: ('Spacing': ('margin-top': 'L'))) {
+          actionbutton btnBack (Caption: 'Back', Action: call microflow Address.ACT_ImportWizard_Back(Wizard = $currentObject), ButtonStyle: Default)
+          container cStep2Right {
+            actionbutton btnCheck (Caption: 'Check file', Action: call microflow Address.ACT_ImportWizard_Check(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Reading and checking the Excel file...', Asynchronous: true), ButtonStyle: Default)
+            actionbutton btnImport (Caption: 'Import data', Action: call microflow Address.ACT_ImportWizard_Import(Wizard = $currentObject) with (ProgressBar: Blocking, ProgressMessage: 'Importing address data...', Asynchronous: true, Confirmation: 'All existing provinces, districts, sub-districts and postcodes will be deleted and replaced by the checked rows. Continue?', ProceedCaption: 'Import', CancelCaption: 'Cancel'), ButtonStyle: Primary, Visible: $currentObject/IsChecked, DesignProperties: ('Spacing': ('margin-left': 'S')))
+          }
+        }
+      }
+
+      -- Step 3
+      container cStep3 (Visible: $currentObject/Step = 3) {
+        dynamictext tStep3Head (Content: '✓ Import finished', RenderMode: H3, Class: 'text-success')
+        dynamictext tStep3Text (RenderMode: Paragraph, Content: 'The address data now comes from {1}.', ContentParams: ({1} = FileName), Class: 'text-muted')
+        layoutgrid lgDone (Class: 'spacing-outer-bottom-large') {
+          row {
+            column (DesktopWidth: 3, TabletWidth: 3, PhoneWidth: 6) {
+              container cDoneP (Class: 'card text-center', DesignProperties: ('Shadow': 'Small')) {
+                dynamictext tDonePNum (Content: '{1}', ContentParams: ({1} = ImportedProvince), RenderMode: H3)
+                dynamictext tDonePLbl (Content: 'Provinces', Class: 'text-muted')
+              }
+            }
+            column (DesktopWidth: 3, TabletWidth: 3, PhoneWidth: 6) {
+              container cDoneD (Class: 'card text-center', DesignProperties: ('Shadow': 'Small')) {
+                dynamictext tDoneDNum (Content: '{1}', ContentParams: ({1} = ImportedDistrict), RenderMode: H3)
+                dynamictext tDoneDLbl (Content: 'Districts', Class: 'text-muted')
+              }
+            }
+            column (DesktopWidth: 3, TabletWidth: 3, PhoneWidth: 6) {
+              container cDoneS (Class: 'card text-center', DesignProperties: ('Shadow': 'Small')) {
+                dynamictext tDoneSNum (Content: '{1}', ContentParams: ({1} = ImportedSubDistrict), RenderMode: H3)
+                dynamictext tDoneSLbl (Content: 'Sub-districts', Class: 'text-muted')
+              }
+            }
+            column (DesktopWidth: 3, TabletWidth: 3, PhoneWidth: 6) {
+              container cDoneZ (Class: 'card text-center', DesignProperties: ('Shadow': 'Small')) {
+                dynamictext tDoneZNum (Content: '{1}', ContentParams: ({1} = ImportedPostcode), RenderMode: H3)
+                dynamictext tDoneZLbl (Content: 'Postcodes', Class: 'text-muted')
+              }
+            }
+          }
+        }
+        container cStep3Actions (Class: 'd-flex justify-content-end') {
+          actionbutton btnFinish (Caption: 'Finish', Action: call microflow Address.ACT_ImportWizard_Finish(), ButtonStyle: Primary)
+        }
       }
     }
   }

@@ -452,7 +452,7 @@ begin
   $CS = count $Subs;
   $CZ = count $Postcodes;
   log info node 'AddressImport' 'Imported {1} provinces, {2} districts, {3} sub-districts, {4} postcodes' with ({1} = toString($CP), {2} = toString($CD), {3} = toString($CS), {4} = toString($CZ));
-  change $Wizard (Step = 3, IsChecked = false, ImportedProvince = $CP, ImportedDistrict = $CD, ImportedSubDistrict = $CS, ImportedPostcode = $CZ, Message = 'Import finished.');
+  change $Wizard (Step = 3, IsChecked = false, ImportedProvince = $CP, ImportedDistrict = $CD, ImportedSubDistrict = $CS, ImportedPostcode = $CZ, Message = empty);
 end;
 
 /** Go back one step. */
