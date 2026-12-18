@@ -22,3 +22,12 @@
   Studio Pro fills in defaults, a bare M2EE start does not. `tests/e2e/address/stack/start-mx10.sh` passes it.
 - Verified end to end on the 10.24.16 runtime, fresh HSQLDB: `tests/e2e/address/j4-import-wizard.js`, 23/23
   checks — counts match an independent xlrd profile of the file (77 / 928 / 7,436 / 7,534), second run replaces.
+
+## 2026-12-18 — UI redesign (overview + import popup)
+
+- `create or modify` with `Caption: ''` on an action button keeps the old caption (empty = "not set"). Icon-only buttons are done with CSS instead (`font-size: 0` on the button, icon restored), which also keeps the caption as the accessible name.
+- A page-level `Class:` lands on the layout root, so padding there insets the whole layout (top bar included). Put page padding on a wrapper container.
+- Atlas 3 has no glyphicon font: navigation items with `Icon: glyph …` render blank. Use `Atlas_Core.Atlas."<name>"`.
+- `PopupHeight: 0` does not auto-size a popup; it renders short with a scrollbar. Fixed height 820 for the import wizard.
+- Overlapping button captions made a click on "Edit" hit the next button; only the screenshot showed it (the data checks were green).
+- j1–j3 journeys still select the legacy grid names (grid7, searchField8, …) removed when SNP_Address moved to Data grid 2; they need rewriting. j4 is the current journey (34/34).
