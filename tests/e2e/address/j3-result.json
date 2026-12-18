@@ -1,11 +1,11 @@
 [
  {
-  "id": "J3.1 Province Active/Inactive flips the Active column",
+  "id": "J3.1 Province Active/Inactive flips the Status badge",
   "ok": true,
   "detail": {
    "province": "กรุงเทพมหานคร",
-   "before": "Yes",
-   "after": "No"
+   "before": "Active",
+   "after": "Inactive"
   }
  },
  {
@@ -21,16 +21,16 @@
   "id": "J3.3 Province toggled back to its original state",
   "ok": true,
   "detail": {
-   "now": "Yes"
+   "now": "Active"
   }
  },
  {
-  "id": "J3.4 District Active/Inactive flips the Active column",
+  "id": "J3.4 District Active/Inactive flips the Status badge",
   "ok": true,
   "detail": {
    "district": "พระนคร",
-   "before": "Yes",
-   "after": "No"
+   "before": "Active",
+   "after": "Inactive"
   }
  },
  {
@@ -39,14 +39,15 @@
   "detail": {
    "province": "กรุงเทพมหานคร",
    "district": "พระนคร",
-   "offered": false
+   "offered": false,
+   "options": 49
   }
  },
  {
   "id": "J3.6 District toggled back to its original state",
   "ok": true,
   "detail": {
-   "now": "Yes"
+   "now": "Active"
   }
  },
  {
@@ -55,15 +56,15 @@
   "detail": {
    "row": [
     "กรุงเทพมหานคร",
-    "พระนคร",
-    "พระบรมมหาราชวัง",
-    "10200"
+    "ป้อมปราบศัตรูพ่าย",
+    "บ้านบาตร",
+    "10100"
    ],
    "shown": [
     "กรุงเทพมหานคร",
-    "พระนคร",
-    "พระบรมมหาราชวัง",
-    "10200"
+    "ป้อมปราบศัตรูพ่าย",
+    "บ้านบาตร",
+    "10100"
    ]
   }
  }

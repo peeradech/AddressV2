@@ -10,19 +10,26 @@
   }
  },
  {
-  "id": "J1.1 Step 1 success message",
+  "id": "J1.0b totals tiles show 0 too",
   "ok": true,
   "detail": {
-   "msg": "Initialization excel template was success.",
-   "secs": 3
+   "Province": 0,
+   "District": 0,
+   "SubDistrict": 0,
+   "Postcode": 0
   }
  },
  {
-  "id": "J1.2 Step 2 no error dialog",
+  "id": "J1.1 wizard reaches step 2 (templates ready)",
+  "ok": true,
+  "detail": {}
+ },
+ {
+  "id": "J1.2 import finishes without an error dialog",
   "ok": true,
   "detail": {
-   "msg": null,
-   "secs": 16
+   "err": null,
+   "secs": 22
   }
  },
  {
@@ -31,32 +38,25 @@
   "detail": {
    "Province": 77,
    "District": 928,
-   "SubDistrict": 7521,
-   "Postcode": 7521
+   "SubDistrict": 7436,
+   "Postcode": 7534
   }
  },
  {
-  "id": "J1.4 second Step 2 is refused with \"Already to import address.\"",
+  "id": "J1.4 totals tiles match the grids",
   "ok": true,
   "detail": {
-   "msg": "Already to import address."
-  }
- },
- {
-  "id": "J1.5 second Step 2 does not change counts",
-  "ok": true,
-  "detail": {
-   "before": {
+   "tiles": {
     "Province": 77,
     "District": 928,
-    "SubDistrict": 7521,
-    "Postcode": 7521
+    "SubDistrict": 7436,
+    "Postcode": 7534
    },
-   "after": {
+   "grids": {
     "Province": 77,
     "District": 928,
-    "SubDistrict": 7521,
-    "Postcode": 7521
+    "SubDistrict": 7436,
+    "Postcode": 7534
    }
   }
  }

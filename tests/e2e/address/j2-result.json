@@ -57,7 +57,7 @@
   }
  },
  {
-  "id": "J2.8 Save refuses a Province/District/Sub district that do not belong together",
+  "id": "J2.8 Save refuses once the cleared District / Sub district are missing",
   "ok": true,
   "detail": {
    "saved": false,
@@ -86,7 +86,7 @@
    "P2": "เชียงใหม่",
    "D2": "เมืองเชียงใหม่",
    "S2": "ศรีภูมิ",
-   "postcode": "94218"
+   "postcode": "94688"
   }
  },
  {
@@ -105,7 +105,7 @@
   "knownDefect": true,
   "defectPresent": true,
   "detail": {
-   "typed": "\" 94217 \"",
+   "typed": "\" 94687 \"",
    "saved": true,
    "messages": []
   }
@@ -114,12 +114,10 @@
   "id": "J2.13 KNOWN-DEFECT non-numeric / short postcode \"AB12\" is accepted",
   "ok": true,
   "knownDefect": true,
-  "defectPresent": false,
+  "defectPresent": true,
   "detail": {
-   "saved": false,
-   "messages": [
-    "Postcode is duplicate."
-   ]
+   "saved": true,
+   "messages": []
   }
  }
 ]
