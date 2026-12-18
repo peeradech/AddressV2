@@ -1,0 +1,3 @@
+mdl 1;
+-- Release 3.0.0: Mendix 10.24, React client, import wizard, EN names, Data grid 2.
+create or modify module "Address" (Version: '3.0.0');
